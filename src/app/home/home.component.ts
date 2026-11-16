@@ -9,7 +9,7 @@ import { CustomMultipleButtonsComponent } from "../components/custom-multiple-bu
 
 /**
  * @component <Home>home</Home>
- * 
+ *
  * The home component serves as the main landing page with hero image, news updates, calendar events, blog preview, board member information, and action buttons for user engagement.
  * Displays organizational mission in Tanzania alongside team composition descriptions, current news items section headers, navigation routing links via RouterLink directive.
  */

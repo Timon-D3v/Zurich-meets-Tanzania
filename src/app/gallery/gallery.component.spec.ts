@@ -12,12 +12,7 @@ describe("GalleryComponent", () => {
     beforeEach(async () => {
         // Create mocks for the services
         mockGalleryService = jasmine.createSpyObj("GalleryService", ["getGalleryWithName"]);
-        mockNotificationService = jasmine.createSpyObj("NotificationService", [
-            "info",
-            "success",
-            "error",
-            "warn",
-        ]);
+        mockNotificationService = jasmine.createSpyObj("NotificationService", ["info", "success", "error", "warn"]);
 
         TestBed.configureTestingModule({
             imports: [],
@@ -39,7 +34,7 @@ describe("GalleryComponent", () => {
 
     it("should initialize gallery signal with default values (id: -1, loading title)", () => {
         const gallery = component.gallery();
-        
+
         expect(gallery.id).toBe(-1);
         expect(gallery.title).toBe("Laden...");
         expect(gallery.subtitle).toBe("");
@@ -67,9 +62,7 @@ describe("GalleryComponent", () => {
             data: {},
         };
 
-        mockGalleryService.getGalleryWithName.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockGalleryService.getGalleryWithName.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockGalleryService.getGalleryWithName();
 
         spyOn(observableMock.subscribe, "next").and.callFake((callback: any) => {
@@ -94,9 +87,7 @@ describe("GalleryComponent", () => {
             data: null,
         };
 
-        mockGalleryService.getGalleryWithName.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockGalleryService.getGalleryWithName.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockGalleryService.getGalleryWithName();
 
         spyOn(observableMock.subscribe, "next").and.callFake((callback) => {
@@ -122,9 +113,7 @@ describe("GalleryComponent", () => {
             data: null,
         };
 
-        mockGalleryService.getGalleryWithName.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockGalleryService.getGalleryWithName.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockGalleryService.getGalleryWithName();
 
         spyOn(observableMock.subscribe, "next").and.callFake((callback) => {
@@ -138,11 +127,8 @@ describe("GalleryComponent", () => {
 
         setTimeout(() => {
             expect(component.failedFetching()).toBe(true);
-            expect(mockNotificationService.error.calls.argsFor(0)).toEqual([
-                "Fehler:",
-                mockErrorResponse.message,
-            ]);
-            
+            expect(mockNotificationService.error.calls.argsFor(0)).toEqual(["Fehler:", mockErrorResponse.message]);
+
             done();
         }, 0);
     });
@@ -150,12 +136,12 @@ describe("GalleryComponent", () => {
     it("should handle subscription errors when loading gallery", (done) => {
         const errorMock: unknown = new Error("Network timeout");
 
-        mockGalleryService.getGalleryWithName.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockGalleryService.getGalleryWithName.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockGalleryService.getGalleryWithName();
 
-        spyOn(observableMock.subscribe, "error").and.callFake(() => { /* error triggered */ });
+        spyOn(observableMock.subscribe, "error").and.callFake(() => {
+            /* error triggered */
+        });
 
         component.getGallery();
 
@@ -170,10 +156,10 @@ describe("GalleryComponent", () => {
 
     it("should reset heroImage with generateObjectUrl upon navigating to a gallery page", () => {
         const originalHeroValue = component.heroImage();
-        
+
         // Hero image should be set with the first color from colors after loading gallery
         component.getGallery();
-        
+
         setTimeout(() => {
             // After successful getGallery, hero image will be updated
             expect(component.heroImage.length).toBe(originalHeroValue.length);
@@ -186,12 +172,12 @@ describe("GalleryComponent", () => {
         // Mock console.error to track calls
         spyOn(console, "error").and.callFake(() => {});
 
-        mockGalleryService.getGalleryWithName.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockGalleryService.getGalleryWithName.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockGalleryService.getGalleryWithName();
 
-        spyOn(observableMock.subscribe, "error").and.callFake(() => { /* error triggered */ });
+        spyOn(observableMock.subscribe, "error").and.callFake(() => {
+            /* error triggered */
+        });
 
         component.getGallery();
 
@@ -206,7 +192,7 @@ describe("GalleryComponent", () => {
     it("should advance to next image index when calling showNextImage from closed state", () => {
         const currentIndexBefore = component.currentOpenIndex();
         expect(currentIndexBefore).toBe(-1); // Should already be -1
-        
+
         component.showNextImage();
 
         const currentIndexAfter = component.currentOpenIndex();
@@ -215,12 +201,12 @@ describe("GalleryComponent", () => {
 
     it("should wrap around from last image back to first on showNextImage", () => {
         const mockGallery = { data: [null, null, null] };
-        
+
         spyOn(component as any, "gallery").and.returnValue({ ...mockGallery } as any);
-        
+
         // Start at last item (index 2)
         component.currentOpenIndex.set(2);
-        
+
         component.showNextImage();
 
         // Should wrap around to index 0
@@ -229,12 +215,12 @@ describe("GalleryComponent", () => {
 
     it("should advance showPreviousImage when not closed or showing first image", () => {
         const mockGallery = { data: [null, null, null] };
-        
+
         spyOn(component as any, "gallery").and.returnValue({ ...mockGallery } as any);
-        
+
         // Set to index 2 (not last)
         component.currentOpenIndex.set(2);
-        
+
         component.showPreviousImage();
 
         expect(component.currentOpenIndex()).toBe(1); // Should decrement by 1
@@ -242,12 +228,12 @@ describe("GalleryComponent", () => {
 
     it("should wrap around from first image to last on showPreviousImage", () => {
         const mockGallery = { data: [null, null, null] };
-        
+
         spyOn(component as any, "gallery").and.returnValue({ ...mockGallery } as any);
-        
+
         // Set to first item (index 0)
         component.currentOpenIndex.set(0);
-        
+
         component.showPreviousImage();
 
         // Should wrap around to last index (2)

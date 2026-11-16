@@ -12,12 +12,7 @@ describe("CurrentTeamComponent", () => {
     beforeEach(async () => {
         // Create mocks for the services
         mockTeamService = jasmine.createSpyObj("TeamService", ["getCurrentTeam"]);
-        mockNotificationService = jasmine.createSpyObj("NotificationService", [
-            "info",
-            "success",
-            "error",
-            "warn",
-        ]);
+        mockNotificationService = jasmine.createSpyObj("NotificationService", ["info", "success", "error", "warn"]);
 
         TestBed.configureTestingModule({
             imports: [],
@@ -39,7 +34,7 @@ describe("CurrentTeamComponent", () => {
 
     it("should initialize team signal with default values (id: -1, empty strings)", () => {
         const team = component.team();
-        
+
         expect(team.id).toBe(-1);
         expect(team.motto).toBe("");
         expect(team.text).toBe("");
@@ -54,7 +49,7 @@ describe("CurrentTeamComponent", () => {
         expect(team.id).toBe(-1);
         expect(team.motto).toBe("");
         expect(team.text).toBe("");
-        
+
         // Verify that the failedFetching state is initialized properly
         expect(component.failedFetching()).toBe(false);
     });
@@ -66,9 +61,7 @@ describe("CurrentTeamComponent", () => {
             data: null, // Null data case
         };
 
-        mockTeamService.getCurrentTeam.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockTeamService.getCurrentTeam.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockTeamService.getCurrentTeam();
 
         spyOn(observableMock.subscribe, "next").and.callFake((callback) => {
@@ -94,9 +87,7 @@ describe("CurrentTeamComponent", () => {
             data: {},
         };
 
-        mockTeamService.getCurrentTeam.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockTeamService.getCurrentTeam.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockTeamService.getCurrentTeam();
 
         spyOn(observableMock.subscribe, "next").and.callFake((callback) => {
@@ -110,10 +101,7 @@ describe("CurrentTeamComponent", () => {
 
         setTimeout(() => {
             expect(component.team().id).toBe(-2); // Error state ID
-            expect(mockNotificationService.error.calls.argsFor(0)).toEqual([
-                "Fehler beim Laden des Teams:",
-                mockErrorResponse.message
-            ]);
+            expect(mockNotificationService.error.calls.argsFor(0)).toEqual(["Fehler beim Laden des Teams:", mockErrorResponse.message]);
             done();
         }, 0);
     });
@@ -128,9 +116,7 @@ describe("CurrentTeamComponent", () => {
             date: "2024-01-15T10:30:00Z",
         };
 
-        mockTeamService.getCurrentTeam.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockTeamService.getCurrentTeam.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockTeamService.getCurrentTeam();
 
         spyOn(observableMock.subscribe, "next").and.callFake((callback) => {
@@ -156,12 +142,12 @@ describe("CurrentTeamComponent", () => {
     it("should handle subscription errors when loading team", (done) => {
         const errorMock: unknown = new Error("Network timeout");
 
-        mockTeamService.getCurrentTeam.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockTeamService.getCurrentTeam.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockTeamService.getCurrentTeam();
 
-        spyOn(observableMock.subscribe, "error").and.callFake(() => { /* error triggered */ });
+        spyOn(observableMock.subscribe, "error").and.callFake(() => {
+            /* error triggered */
+        });
 
         component.loadCurrentTeam();
 
@@ -181,12 +167,12 @@ describe("CurrentTeamComponent", () => {
         // Mock console.error to track calls
         spyOn(console, "error").and.callFake(() => {});
 
-        mockTeamService.getCurrentTeam.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockTeamService.getCurrentTeam.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockTeamService.getCurrentTeam();
 
-        spyOn(observableMock.subscribe, "error").and.callFake(() => { /* error triggered */ });
+        spyOn(observableMock.subscribe, "error").and.callFake(() => {
+            /* error triggered */
+        });
 
         component.loadCurrentTeam();
 
@@ -208,9 +194,7 @@ describe("CurrentTeamComponent", () => {
             date: new Date().toISOString(),
         };
 
-        mockTeamService.getCurrentTeam.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockTeamService.getCurrentTeam.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockTeamService.getCurrentTeam();
 
         spyOn(observableMock.subscribe, "next").and.callFake((callback) => {
@@ -230,13 +214,11 @@ describe("CurrentTeamComponent", () => {
 
     it("should set error team state with id: -2 on all failure paths", (done) => {
         // Test both the API error and null data cases should result in id: -2
-        
-        mockTeamService.getCurrentTeam.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
-        
+
+        mockTeamService.getCurrentTeam.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
+
         const observableMock = mockTeamService.getCurrentTeam();
-        
+
         spyOn(observableMock.subscribe, "next").and.callFake((callback) => {
             callback({ error: true, message: "Test error", data: null });
             return () => {};
@@ -262,13 +244,11 @@ describe("CurrentTeamComponent", () => {
             date: new Date().toISOString(),
         };
 
-        mockTeamService.getCurrentTeam.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockTeamService.getCurrentTeam.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockTeamService.getCurrentTeam();
 
         let callCount = 0;
-        
+
         spyOn(observableMock.subscribe, "next").and.callFake((callback) => {
             callCount++;
 

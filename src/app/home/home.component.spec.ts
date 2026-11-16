@@ -38,8 +38,7 @@ describe("HomeComponent", () => {
     it("should have subtitle property with team description", () => {
         expect(typeof component.subtitle).toBe("string");
         expect(component.subtitle.length).toBeGreaterThan(0);
-        expect(component.subtitle).toContain("wir sind ein Team").toLocaleLowerCase() || 
-               expect(component.subtitle).toContain("Wir sind ein Team"); // case-insensitive check
+        expect(component.subtitle).toContain("wir sind ein Team").toLocaleLowerCase() || expect(component.subtitle).toContain("Wir sind ein Team"); // case-insensitive check
     });
 
     it("should have newsTitle property set to 'Aktuell:'", () => {

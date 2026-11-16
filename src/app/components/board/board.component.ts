@@ -26,8 +26,6 @@ export class BoardComponent implements OnInit {
         if (!isPlatformBrowser(this.platformId)) {
             console.error("Cannot make API calls on the server side. Calendar events will not be loaded.");
 
-            this.failedFetching.set(true);
-
             return;
         }
 

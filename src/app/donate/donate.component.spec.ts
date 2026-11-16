@@ -28,9 +28,9 @@ describe("DonateComponent", () => {
     it("should return early on non-browser platform", () => {
         // Mock PLATFORM_ID to simulate server-side render
         TestBed.overrideProvider("PLATFORM_ID", { useValue: "server" });
-        
+
         const mockDOMSpy = spyOn(window, "querySelector").and.returnValue(null);
-        
+
         component.scroll();
 
         expect(mockDOMSpy).not.toHaveBeenCalled();
@@ -42,7 +42,7 @@ describe("DonateComponent", () => {
 
         const mockElement = document.createElement("div");
         mockElement.id = "scrollToDonate";
-        
+
         // Mock document.querySelector to return our test element
         jest.mock("@angular/common", () => ({
             isPlatformBrowser: () => true,
@@ -67,12 +67,12 @@ describe("DonateComponent", () => {
 
         // Create a spy on scrollIntoView to capture the arguments
         const originalScrollIntoView = Element.prototype.scrollIntoView;
-        
+
         const mockScrollIntoView = jasmine.createSpy("scrollIntoView", {
             behavior: "smooth",
             block: "center",
         });
-        
+
         jest.spyOn(mockElement, "scrollIntoView").and.callFake(mockScrollIntoView);
 
         component.scroll();
@@ -85,7 +85,7 @@ describe("DonateComponent", () => {
 
     it("should handle missing target element gracefully", () => {
         const mockElement = null; // No element found
-        
+
         spyOn(document, "querySelector").and.returnValue(null);
 
         component.scroll();
@@ -102,7 +102,7 @@ describe("DonateComponent", () => {
         try {
             // Temporarily set to an invalid selector
             component.elementToScrollTo = "#nonexistent-selector-12345";
-            
+
             spyOn(document, "querySelector").and.returnValue(null);
 
             component.scroll();
@@ -128,7 +128,7 @@ describe("DonateComponent", () => {
         mockElement.id = "scrollToDonate";
 
         spyOn(document, "querySelector").and.returnValue(mockElement);
-        
+
         // Verify that scrollIntoView is called with correct options
         expect(typeof Element.prototype.scrollIntoView).toBe("function");
 
@@ -148,12 +148,12 @@ describe("DonateComponent", () => {
         // Call scroll twice in succession
         component.scroll();
         tick(0);
-        
+
         component.scroll();
         tick(0);
 
         expect(() => component.scroll()).not.toThrow();
-        
+
         done();
     });
 
@@ -163,7 +163,7 @@ describe("DonateComponent", () => {
 
         // Mock querySelector with our test element
         const originalQuerySelector = Element.prototype.querySelector;
-        
+
         component.scroll();
 
         tick(0);

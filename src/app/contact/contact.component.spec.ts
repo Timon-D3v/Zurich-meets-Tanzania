@@ -15,16 +15,8 @@ describe("ContactComponent", () => {
     beforeEach(async () => {
         // Create mocks for the services
         mockAuthService = jasmine.createSpyObj("AuthService", ["user", "isLoggedIn"]);
-        mockContactService = jasmine.createSpyObj("ContactService", [
-            "submitMessageAndGetVerificationToken",
-            "confirmVerificationToken",
-        ]);
-        mockNotificationService = jasmine.createSpyObj("NotificationService", [
-            "info",
-            "success",
-            "error",
-            "warn",
-        ]);
+        mockContactService = jasmine.createSpyObj("ContactService", ["submitMessageAndGetVerificationToken", "confirmVerificationToken"]);
+        mockNotificationService = jasmine.createSpyObj("NotificationService", ["info", "success", "error", "warn"]);
 
         TestBed.configureTestingModule({
             imports: [],
@@ -200,9 +192,7 @@ describe("ContactComponent", () => {
             data: null,
         };
 
-        mockContactService.submitMessageAndGetVerificationToken.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockContactService.submitMessageAndGetVerificationToken.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockContactService.submitMessageAndGetVerificationToken();
         const submitEvent = new Event("submit");
 
@@ -233,13 +223,13 @@ describe("ContactComponent", () => {
     it("should handle subscription errors in onSubmit", (done) => {
         const errorMock: unknown = new Error("Network request failed");
 
-        mockContactService.submitMessageAndGetVerificationToken.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockContactService.submitMessageAndGetVerificationToken.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockContactService.submitMessageAndGetVerificationToken();
         const submitEvent = new Event("submit");
 
-        spyOn(observableMock.subscribe, "error").and.callFake(() => { /* error happened */ });
+        spyOn(observableMock.subscribe, "error").and.callFake(() => {
+            /* error happened */
+        });
 
         (component as any).contactForm.setValue({
             firstNameControl: "Max",
@@ -264,9 +254,7 @@ describe("ContactComponent", () => {
             data: null,
         };
 
-        mockContactService.confirmVerificationToken.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockContactService.confirmVerificationToken.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockContactService.confirmVerificationToken();
         const submitEvent = new Event("submit");
 
@@ -361,9 +349,7 @@ describe("ContactComponent", () => {
             data: null,
         };
 
-        mockContactService.confirmVerificationToken.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockContactService.confirmVerificationToken.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockContactService.confirmVerificationToken();
         const submitEvent = new Event("submit");
 
@@ -390,13 +376,13 @@ describe("ContactComponent", () => {
     it("should handle subscription errors in onVerificationSubmit", (done) => {
         const errorMock: unknown = new Error("Network failure");
 
-        mockContactService.confirmVerificationToken.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockContactService.confirmVerificationToken.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockContactService.confirmVerificationToken();
         const submitEvent = new Event("submit");
 
-        spyOn(observableMock.subscribe, "error").and.callFake(() => { /* error happened */ });
+        spyOn(observableMock.subscribe, "error").and.callFake(() => {
+            /* error happened */
+        });
 
         (component as any).contactVerificationForm.setValue({
             tokenControl: "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
@@ -420,9 +406,7 @@ describe("ContactComponent", () => {
             data: null,
         };
 
-        mockContactService.confirmVerificationToken.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockContactService.confirmVerificationToken.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockContactService.confirmVerificationToken();
         const submitEvent = new Event("submit");
 
@@ -450,15 +434,15 @@ describe("ContactComponent", () => {
     it("should check console.error for error logging in onSubmit", (done) => {
         const errorMock: unknown = new Error("Network failed");
 
-        mockContactService.submitMessageAndGetVerificationToken.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockContactService.submitMessageAndGetVerificationToken.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockContactService.submitMessageAndGetVerificationToken();
         const submitEvent = new Event("submit");
 
         spyOn(console, "error").and.callFake(() => {});
 
-        spyOn(observableMock.subscribe, "error").and.callFake(() => { /* error triggered */ });
+        spyOn(observableMock.subscribe, "error").and.callFake(() => {
+            /* error triggered */
+        });
 
         (component as any).contactForm.setValue({
             firstNameControl: "Max",
@@ -480,9 +464,7 @@ describe("ContactComponent", () => {
     it("should check console.error for error logging in onVerificationSubmit", (done) => {
         const errorMock: unknown = new Error("Verification failed");
 
-        mockContactService.confirmVerificationToken.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockContactService.confirmVerificationToken.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockContactService.confirmVerificationToken();
         const submitEvent = new Event("submit");
 
@@ -493,7 +475,9 @@ describe("ContactComponent", () => {
             verificationCodeControl: "validcodexx",
         });
 
-        spyOn(observableMock.subscribe, "error").and.callFake(() => { /* error triggered */ });
+        spyOn(observableMock.subscribe, "error").and.callFake(() => {
+            /* error triggered */
+        });
 
         component.onVerificationSubmit(submitEvent);
 

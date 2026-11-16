@@ -15,16 +15,8 @@ describe("AccountComponent", () => {
     beforeEach(async () => {
         // Create mocks for the services
         mockAuthService = jasmine.createSpyObj("AuthService", ["user"]);
-        mockAccountService = jasmine.createSpyObj("AccountService", [
-            "updateUserProfilePicture",
-            "checkIfUserIsInAnyTeam",
-            "checkIfUserIsInBoard",
-        ]);
-        mockNotificationService = jasmine.createSpyObj("NotificationService", [
-            "info",
-            "success",
-            "error",
-        ]);
+        mockAccountService = jasmine.createSpyObj("AccountService", ["updateUserProfilePicture", "checkIfUserIsInAnyTeam", "checkIfUserIsInBoard"]);
+        mockNotificationService = jasmine.createSpyObj("NotificationService", ["info", "success", "error"]);
 
         await TestBed.configureTestingModule({
             imports: [],
@@ -117,7 +109,7 @@ describe("AccountComponent", () => {
 
     it("should handle null file in editPictureInputResult by closing input and showing info notification", () => {
         mockNotificationService.info.calls.reset();
-        
+
         component.editPictureInputResult({ file: null, url: "" });
 
         fixture.detectChanges();
@@ -128,7 +120,7 @@ describe("AccountComponent", () => {
 
     it("should close input and show info notification when file is provided", async () => {
         mockNotificationService.info.calls.reset();
-        
+
         const mockFile = new File(["test"], "test.jpg", { type: "image/jpeg" });
         component.editPictureInputResult({ file: mockFile, url: "" });
 
@@ -146,9 +138,7 @@ describe("AccountComponent", () => {
             data: null,
         };
 
-        mockAccountService.updateUserProfilePicture.and.returnValue(
-            jasmine.createSpyObj("Observable", "subscribe")
-        );
+        mockAccountService.updateUserProfilePicture.and.returnValue(jasmine.createSpyObj("Observable", "subscribe"));
         const mockSubscribe = mockAccountService.updateUserProfilePicture;
 
         // Set up the subscribe callback chain
@@ -176,12 +166,10 @@ describe("AccountComponent", () => {
 
     it("should handle subscription errors in editPictureInputResult", (done) => {
         const errorHandler = jasmine.createSpy("errorHandler");
-        
-        mockAccountService.updateUserProfilePicture.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+
+        mockAccountService.updateUserProfilePicture.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockAccountService.updateUserProfilePicture();
-        
+
         const errorMock: unknown = new Error("Network error");
 
         observableMock.subscribe.and.callFake((callback) => {
@@ -205,9 +193,7 @@ describe("AccountComponent", () => {
             message: "true",
         };
 
-        mockAccountService.checkIfUserIsInAnyTeam.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockAccountService.checkIfUserIsInAnyTeam.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockAccountService.checkIfUserIsInAnyTeam();
 
         observableMock.subscribe.and.callFake((callback) => {
@@ -231,9 +217,7 @@ describe("AccountComponent", () => {
             message: "true",
         };
 
-        mockAccountService.checkIfUserIsInBoard.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockAccountService.checkIfUserIsInBoard.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockAccountService.checkIfUserIsInBoard();
 
         observableMock.subscribe.and.callFake((callback) => {
@@ -256,9 +240,7 @@ describe("AccountComponent", () => {
             message: "API Error",
         };
 
-        mockAccountService.checkIfUserIsInAnyTeam.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockAccountService.checkIfUserIsInAnyTeam.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockAccountService.checkIfUserIsInAnyTeam();
 
         observableMock.subscribe.and.callFake((callback) => {
@@ -278,9 +260,7 @@ describe("AccountComponent", () => {
     it("should handle subscription errors in isInBoardCheck", (done) => {
         const errorMock: unknown = new Error("Network failure");
 
-        mockAccountService.checkIfUserIsInBoard.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockAccountService.checkIfUserIsInBoard.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockAccountService.checkIfUserIsInBoard();
 
         observableMock.subscribe.and.callFake((callback) => {

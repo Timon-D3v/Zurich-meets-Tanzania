@@ -9,7 +9,7 @@ describe("ImprintComponent", () => {
     beforeEach(async () => {
         // Create a mock for the PublicEnvService to provide predictable origin URL responses
         mockPublicEnvService = jasmine.createSpyObj("PublicEnvService", ["getOrigin"]);
-        
+
         const originMock = "https://example.org";
 
         mockPublicEnvService.getOrigin.and.resolveTo(originMock);
@@ -51,7 +51,7 @@ describe("ImprintComponent", () => {
         const dateValue = component.date();
 
         expect(typeof dateValue).toBe("string");
-        
+
         // Should contain at least the abbreviated weekday and full month name in German locale
         expect(dateValue.length).toBeGreaterThan(0);
     });
@@ -113,14 +113,14 @@ describe("ImprintComponent", () => {
 
     it("should handle invalid dates gracefully when component is loaded", () => {
         const dateValue = component.date();
-        
+
         expect(typeof dateValue).toBe("string"); // Not null/undefined
         expect(dateValue.length).not.toBe(0); // Should contain content
     });
 
     it("should maintain consistent state between component instances for public properties", (done) => {
-        const instance1 = new ImprintComponent as unknown as ImprintComponent;
-        
+        const instance1 = new ImprintComponent() as unknown as ImprintComponent;
+
         // Verify signal exists and is settable even before ngOnInit completes
         expect(instance1.origin).toBeDefined();
         expect(typeof instance1.date).toBe("string");
@@ -145,7 +145,7 @@ describe("ImprintComponent", () => {
 
     it("should have correct initial values without errors at component construction", () => {
         const date = component.date;
-        
+
         expect(typeof date).toBe("string");
         expect(date.length).not.toBe(0);
     });
@@ -154,7 +154,7 @@ describe("ImprintComponent", () => {
         // Verify that after ngOnInit completes, origin signal has a valid value
         setTimeout(() => {
             const origin = component.origin();
-            
+
             expect(typeof origin).toBe("string");
             done();
         }, 10);

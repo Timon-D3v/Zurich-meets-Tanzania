@@ -12,12 +12,7 @@ describe("BlogComponent", () => {
     beforeEach(async () => {
         // Create mocks for the services
         mockBlogService = jasmine.createSpyObj("BlogService", ["getBlog"]);
-        mockNotificationService = jasmine.createSpyObj("NotificationService", [
-            "info",
-            "success",
-            "error",
-            "warn",
-        ]);
+        mockNotificationService = jasmine.createSpyObj("NotificationService", ["info", "success", "error", "warn"]);
 
         TestBed.configureTestingModule({
             imports: [],
@@ -39,7 +34,7 @@ describe("BlogComponent", () => {
 
     it("should initialize blog signal with loading placeholder", () => {
         const blog = component.blog();
-        
+
         // The name is initially empty, so LOADING function receives ""
         expect(blog.title).toContain("%20"); // Placeholder for loading state
         expect((component as any).name()).toBe("");
@@ -52,9 +47,7 @@ describe("BlogComponent", () => {
         const mockName = "Test-Blog-Post";
 
         // Mock the observable response
-        mockBlogService.getBlog.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+        mockBlogService.getBlog.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockBlogService.getBlog(mockName);
 
         const responseData = {
@@ -82,10 +75,8 @@ describe("BlogComponent", () => {
 
     it("should handle null or error response from getBlog", (done) => {
         const mockName = "Test-Blog-Post";
-        
-        mockBlogService.getBlog.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+
+        mockBlogService.getBlog.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockBlogService.getBlog(mockName);
 
         // Mock error response
@@ -106,11 +97,8 @@ describe("BlogComponent", () => {
 
         setTimeout(() => {
             expect(component.failedFetching()).toBe(true);
-            expect(mockNotificationService.error.calls.argsFor(0)).toEqual([
-                "Fehler:",
-                jasmine.stringContaining("Der Blog konnte nicht geladen werden")
-            ]);
-            
+            expect(mockNotificationService.error.calls.argsFor(0)).toEqual(["Fehler:", jasmine.stringContaining("Der Blog konnte nicht geladen werden")]);
+
             // After error, component should redirect (but we can't verify routing in this simple test)
             done();
         }, 0);
@@ -118,14 +106,14 @@ describe("BlogComponent", () => {
 
     it("should handle subscription errors when fetching blog", (done) => {
         const mockName = "Test-Blog-Post";
-        
-        mockBlogService.getBlog.and.returnValue(
-            jasmine.createSpyObj("Observable", ["subscribe"])
-        );
+
+        mockBlogService.getBlog.and.returnValue(jasmine.createSpyObj("Observable", ["subscribe"]));
         const observableMock = mockBlogService.getBlog(mockName);
 
         // Set up to trigger error callback instead of next
-        spyOn(observableMock.subscribe, "error").and.callFake(() => { /* error happened */ });
+        spyOn(observableMock.subscribe, "error").and.callFake(() => {
+            /* error happened */
+        });
 
         component.getBlog(mockName);
 
@@ -163,7 +151,7 @@ describe("BlogComponent", () => {
     it("should format multiple dates consistently", () => {
         const date1 = "2024-01-15T10:30:00Z";
         const date2 = "2023-12-01T14:45:30Z";
-        
+
         const result1 = component.formatDate(date1);
         const result2 = component.formatDate(date2);
 

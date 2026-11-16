@@ -20,13 +20,13 @@ export class DonateComponent implements OnInit {
 
     /**
      * <Function>scroll</Function>
-     * 
+     *
      * Scrolls the viewport to smooth-scroll to the donation form section element on page load.
      * Uses JavaScript's DOM API via document.querySelector() to find the target element by its ID attribute (elementToScrollTo).
      * Only runs in browser context (checks isPlatformBrowser) to avoid server-side scroll attempts.
      * When the target element with ID "scrollToDonate" exists, calls scrollIntoView({behavior: "smooth", block: "center"}) for smooth user experience.
      * If the element doesn't exist or running on non-browser platform, silently returns without performing any action; no errors thrown.
-     * 
+     *
      * @returns {void} Does not return a value and performs no side effects outside of the browser DOM context. Throws no errors.
      */
     scroll(): void {

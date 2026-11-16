@@ -37,14 +37,14 @@ describe("LegacyMembershipComponent", () => {
 
     it("should handle missing element without throwing errors", () => {
         const mockDOMSpy = spyOn(window, "querySelector").and.returnValue(null);
-        
+
         expect(() => component["scroll"]).not.toThrow();
     });
 
     it("should handle invalid selector string without errors", () => {
         try {
             component.elementToScrollTo = "#nonexistent-element-xyz";
-            
+
             expect(() => component["scroll"]).not.toThrow();
         } finally {
             (component as any).elementToScrollTo = "#scrollToLegacyMembership";
@@ -58,7 +58,7 @@ describe("LegacyMembershipComponent", () => {
         spyOn(document, "querySelector").and.returnValue(mockElement);
 
         component["scroll"]();
-        
+
         // Multiple invocations without errors, even though scrolling repeats same target
     });
 });

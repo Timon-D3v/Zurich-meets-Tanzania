@@ -35,7 +35,7 @@ export class NewsletterSignUpConfirmComponent implements OnInit {
 
     /**
      * <Function>sendConfirmation</Function>
-     * 
+     *
      * Processes newsletter sign-up confirmation by validating query parameters and making API request.
      * Extracts firstName, lastName, email (all required via route snapshot query params), gender, id, and timestamp from URL query string. Falls back to empty strings if missing any optional parameter for backward compatibility with different browser implementations or legacy links.
      * Makes asynchronous request via NewsletterService.confirmSignUp() with extracted parameters to verify registration before showing success/error messages.
@@ -43,7 +43,7 @@ export class NewsletterSignUpConfirmComponent implements OnInit {
      * On subscription errors: logs error to console with specific failure details then displays generic error notification advising retry, navigates to homepage ensuring graceful recovery and preventing infinite retry loop or server-side call attempts on Node.js environments.
      * On successful verification (no error flag): shows success notification confirming newsletter subscription completion, changes buttonVisible signal to show "success" UI state if applicable (or removes button for cleaner presentation of confirmation), starts auto redirect countdown via autoRedirect() method after 5-10 second delay.
      * Runs server-side check first to avoid unnecessary API requests when running on Node.js or static HTML build. Always avoids throwing errors during async flow completion.
-     * 
+     *
      * @param {void} No required parameters; invoked automatically during ngOnInit when component initializes for URL-mounted newsletter confirmation page.
      * @returns {void} Does not return a value; handles all async verification flow via Observable subscription completing without exceptions thrown in normal or error cases under typical usage scenario. Throws no errors.
      */
