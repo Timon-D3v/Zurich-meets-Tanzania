@@ -18,6 +18,7 @@
         label="E-Mail"
         placeholder="E-Mail eingeben"
         (resultOutput)="handleSelectionInputResult($event)"
+        (closeOutput)="close()"
     ></app-popup-selection-input>
 }
 
@@ -32,5 +33,6 @@
         [confirmButtonText]="action() === 'add' ? 'Hinzufügen' : 'Entfernen'"
         cancelButtonText="Abbrechen"
         (resultOutput)="handleConfirmInputResult($event)"
+        (closeOutput)="close()"
     ></app-popup-confirm>
 }

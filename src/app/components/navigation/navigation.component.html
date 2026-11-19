@@ -25,7 +25,6 @@
                         { href: '/mbuzi', label: 'Mbuzi' },
                         { href: '/gynecology', label: 'twenty4forty' },
                         { href: '/meducation', label: 'Meducation' },
-                        { href: '/bajaji', label: 'Bajaji' },
                         { href: '/cardiology', label: 'Kardiologie' },
                         { href: '/surgery', label: 'Chirurgie' },
                     ]"
@@ -35,11 +34,16 @@
                         { src: '/common/mbuzi.jpg', alt: 'Mbuzi Logo' },
                         { src: '/common/twenty4forty.jpg', alt: 'Twenty for Forty Logo' },
                         { src: '/common/meducation.jpg', alt: 'Meducation Logo' },
-                        { src: '/common/bajaji.jpg', alt: 'Bajaji Bild' },
                         { src: '/logo.svg', alt: 'Zurich meets Tanzania Logo' },
                         { src: '/logo.svg', alt: 'Zurich meets Tanzania Logo' },
                     ]"
                 ></app-nav-element>
+                <!--
+                    Bajaji is currently not visible
+                    Add this back to show it in the navigation again:
+                    { href: '/bajaji', label: 'Bajaji' },
+                    { src: '/common/bajaji.jpg', alt: 'Bajaji Bild' },
+                -->
             </li>
             <li class="floating-nav-elements">
                 <app-nav-element [description]="'Blogs'" [linkArray]="blogLinks()"></app-nav-element>

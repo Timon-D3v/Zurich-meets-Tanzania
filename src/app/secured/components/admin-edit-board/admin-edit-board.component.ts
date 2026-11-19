@@ -163,4 +163,9 @@ export class AdminEditBoardComponent implements OnInit {
 
         this.selectionInputObservable.next(selection);
     }
+
+    close(): void {
+        this.selectionInputOpen.set(false);
+        this.confirmInputOpen.set(false);
+    }
 }

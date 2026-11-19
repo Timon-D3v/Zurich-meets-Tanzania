@@ -8,6 +8,7 @@ const connection = mysql.createPool({
     password: CONFIG.MYSQL_PASSWORD,
     database: CONFIG.MYSQL_SCHEMA,
     port: CONFIG.MYSQL_PORT,
+    dateStrings: true,
 });
 
 export default connection;
