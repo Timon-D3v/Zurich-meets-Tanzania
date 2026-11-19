@@ -101,11 +101,11 @@ router.post("/confirmVerificationToken", async (req: Request, res: Response): Pr
     try {
         const { token, verificationCode } = req.body;
 
-        if (typeof token !== "string" || token.trim() === "" || !/^[a-z0-9]{64}$/.test(token.toLowerCase())) {
+        if (typeof token !== "string" || token.trim() === "" || !PUBLIC_CONFIG.REGEX.MATCH_VALID_VERIFICATION_TOKEN.test(token.toLowerCase())) {
             throw new Error("Invalid or missing parameter 'token'.");
         }
 
-        if (typeof verificationCode !== "string" || verificationCode.trim() === "" || !/^[a-z0-9]{10}$/.test(verificationCode.toLowerCase())) {
+        if (typeof verificationCode !== "string" || verificationCode.trim() === "" || !PUBLIC_CONFIG.REGEX.MATCH_VALID_2FA_TOKEN.test(verificationCode.toLowerCase())) {
             throw new Error("Invalid or missing parameter 'verificationCode'.");
         }
 

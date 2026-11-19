@@ -101,6 +101,8 @@ export type PublicConfig = {
         MATCH_VALID_PHONE: RegExp;
         MATCH_VALID_POSTAL_CODE: RegExp;
         MATCH_VALID_FILENAME: RegExp;
+        MATCH_VALID_VERIFICATION_TOKEN: RegExp;
+        MATCH_VALID_2FA_TOKEN: RegExp;
     };
 
     STATIC_SITES: {

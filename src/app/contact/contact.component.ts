@@ -184,7 +184,7 @@ export class ContactComponent implements OnInit {
         const token = this.contactVerificationForm.value.tokenControl;
         const verificationCode = this.contactVerificationForm.value.verificationCodeControl;
 
-        if (typeof token !== "string" || !/^[a-z0-9]{64}$/.test(token.toLowerCase())) {
+        if (typeof token !== "string" || !PUBLIC_CONFIG.REGEX.MATCH_VALID_VERIFICATION_TOKEN.test(token.toLowerCase())) {
             this.notificationService.error("Applikationsfehler:", "Es wurde kein gültiger Token übermittelt. Bitte lade die Seite neu und versuche es noch einmal.");
 
             this.submitButtonDisabled.set(false);
@@ -193,7 +193,7 @@ export class ContactComponent implements OnInit {
             return;
         }
 
-        if (typeof verificationCode !== "string" || !/^[a-z0-9]{10}$/.test(verificationCode.toLowerCase())) {
+        if (typeof verificationCode !== "string" || !PUBLIC_CONFIG.REGEX.MATCH_VALID_2FA_TOKEN.test(verificationCode.toLowerCase())) {
             this.notificationService.error("Eingabefehler:", "Bitte gib einen gültigen Bestätigungscode ein.");
 
             this.submitButtonDisabled.set(false);

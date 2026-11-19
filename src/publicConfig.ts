@@ -20,6 +20,8 @@ export const PUBLIC_CONFIG: PublicConfig = {
         MATCH_VALID_PHONE: /^\+?[0-9\s\-()]{6,20}$/,
         MATCH_VALID_POSTAL_CODE: /^(?:[A-Z]{2}-\d{3,6}|\d{3,6})$/,
         MATCH_VALID_FILENAME: /^[a-zA-Z0-9_-]{1,255}$/,
+        MATCH_VALID_VERIFICATION_TOKEN: /^[a-z0-9]{128}$/,
+        MATCH_VALID_2FA_TOKEN: /^[a-z0-9]{6}$/,
     },
 
     STATIC_SITES: {
