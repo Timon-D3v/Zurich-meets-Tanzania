@@ -24,7 +24,7 @@ export class BoardComponent implements OnInit {
 
     ngOnInit(): void {
         if (!isPlatformBrowser(this.platformId)) {
-            console.error("Cannot make API calls on the server side. Calendar events will not be loaded.");
+            console.error("Cannot make API calls on the server side. Board will not be loaded.");
 
             return;
         }

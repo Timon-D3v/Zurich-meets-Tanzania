@@ -295,6 +295,13 @@ export interface ApiEndpointResponse {
     message: string;
 }
 
+export interface HealthCheckApiEndpointResponse extends ApiEndpointResponse {
+    data: {
+        healthy: boolean;
+        timestamp: number;
+    };
+}
+
 export interface GetPublicUserDetailsApiEndpointResponse extends ApiEndpointResponse {
     data: {
         isLoggedIn: boolean;

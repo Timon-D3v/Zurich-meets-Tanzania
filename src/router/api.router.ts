@@ -1,6 +1,8 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 
+import { HealthCheckApiEndpointResponse } from "../.";
+
 import envRouter from "./env.api.router";
 import authRouter from "./auth.api.router";
 import newsRouter from "./news.api.router";
@@ -46,5 +48,17 @@ router.use("/newsletter", newsletterRouter);
 
 // Secured Routes
 router.use("/secured", isLoggedIn, securedRouter);
+
+// Health check
+router.get("/health", (_req, res) => {
+    res.json({
+        error: false,
+        message: "Service is healthy :)",
+        data: {
+            healthy: true,
+            timestamp: Date.now(),
+        },
+    } as HealthCheckApiEndpointResponse);
+});
 
 export default router;

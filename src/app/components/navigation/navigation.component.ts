@@ -51,12 +51,14 @@ export class NavigationComponent implements OnInit, OnDestroy, OnChanges {
     });
 
     ngOnInit(): void {
-        this.setBlogLinks();
-        this.setGalleryLinks();
-
         if (!isPlatformBrowser(this.platformId)) {
+            console.error("Cannot make API calls on the server side. Navigation links will not be loaded.");
+
             return;
         }
+
+        this.setBlogLinks();
+        this.setGalleryLinks();
 
         window.addEventListener("resize", () => this.closeMobileNavigation());
         document.addEventListener("click", (event: MouseEvent) => this.closeMobileNavigationAfterOutsideClick(event));

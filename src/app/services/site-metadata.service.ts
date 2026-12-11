@@ -15,11 +15,27 @@ export class SiteMetadataService {
 
     getMetadataForRoute(route: string): PageDescription {
         try {
-            if (typeof PUBLIC_CONFIG.ROUTES.TITLES[route as `/${string}`] === "undefined") {
-                throw new Error("No title found for route.");
+            if (Object.keys(PUBLIC_CONFIG.ROUTES.TITLES).includes(route)) {
+                return PUBLIC_CONFIG.ROUTES.TITLES[route as `/${string}`];
+            } else if (route.includes("/blog/")) {
+                const title = decodeURIComponent(decodeURIComponent(route?.split("/")?.pop() ?? "")); //! No idea why this has to be twice. But I guess it works so I will leave it for now
+
+                return {
+                    title: title === "" ? "Blog" : title,
+                    description: "Keine Beschreibung für diese Seite gefunden...",
+                    lastUpdated: `(Unbekannt): ${Date()}`,
+                };
+            } else if (route.includes("/gallery/")) {
+                const title = decodeURIComponent(decodeURIComponent(route?.split("/")?.pop() ?? "")); //! No idea why this has to be twice. But I guess it works so I will leave it for now
+
+                return {
+                    title: title === "" ? "Galerie" : title,
+                    description: "Keine Beschreibung für diese Seite gefunden...",
+                    lastUpdated: `(Unbekannt): ${Date()}`,
+                };
             }
 
-            return PUBLIC_CONFIG.ROUTES.TITLES[route as `/${string}`];
+            throw new Error("No title found for route.");
         } catch (error) {
             if (error instanceof Error) {
                 console.error("Error getting metadata for route:", error.message);
