@@ -128,16 +128,17 @@ export async function getAllNews(): Promise<DatabaseResult> {
  * <Function>createNews</Function>
  *
  * Creates a new news article record in the database by inserting JSON-encoded content into a JSON column.
- * Stores title, subtitle, body content, author information, publication date, and various status flags for CMS workflow tracking.
+ * Stores title, subtitle, body content, publication date.
  * Useful for admin content creation when publishing blog posts, announcements to homepage, or archival entries.
  * The `data` field stores complete article as JSON string parsed later for display/editing operations.
  *
- * @param {NewsContent} newsContent - An object containing the complete news article data including title, subtitle, body content array with rich text/markdown elements, and metadata fields.
+ * @param {string} title - The title for the news article.
+ * @param {NewsContent} content - An object containing the complete news article data including title, subtitle, body content array with rich text/markdown elements, and metadata fields.
  * @returns {Promise<DatabaseResult>} An object containing database query result object and null on successful insertion. Returns error message if database write fails or connection is unavailable. Logs errors to console. Throws no explicit errors.
  */
-export async function createNews(newsContent: NewsContent): Promise<DatabaseResult> {
+export async function createNews(title: string, content: NewsContent): Promise<DatabaseResult> {
     try {
-        const [result, _fields]: [RowDataPacket[], FieldPacket[]] = await connection.query(`INSERT INTO \`zmt\`.\`news\` (\`data\`) VALUES (?);`, [JSON.stringify(newsContent)]);
+        const [result, _fields]: [RowDataPacket[], FieldPacket[]] = await connection.query(`INSERT INTO \`zmt\`.\`news\` (\`title\`, \`content\`) VALUES (?, ?);`, [title, JSON.stringify(content)]);
 
         return {
             data: result,
@@ -164,12 +165,13 @@ export async function createNews(newsContent: NewsContent): Promise<DatabaseResu
  * Note: This performs a full row update; use carefully to avoid data loss from replacing complete JSON structure.
  *
  * @param {number} newsId - The unique identifier of the news article to update.
- * @param {NewsContent} newsContent - Complete updated news content object including title, subtitle, body, and metadata fields. JSON will be re-serialized on insertion.
+ * @param {string} title - The title for the news article.
+ * @param {NewsContent} content - Complete updated news content object including title, subtitle, body, and metadata fields. JSON will be re-serialized on insertion.
  * @returns {Promise<DatabaseResult>} An object containing database query result object and null on successful update. Returns error message if database write fails or article not found by ID. Logs errors to console. Throws no explicit errors.
  */
-export async function updateNews(newsId: number, newsContent: NewsContent): Promise<DatabaseResult> {
+export async function updateNews(newsId: number, title: string, content: NewsContent): Promise<DatabaseResult> {
     try {
-        const [result, _fields]: [RowDataPacket[], FieldPacket[]] = await connection.query(`UPDATE \`zmt\`.\`news\` SET \`data\` = ? WHERE \`id\` = ?;`, [JSON.stringify(newsContent), newsId]);
+        const [result, _fields]: [RowDataPacket[], FieldPacket[]] = await connection.query(`UPDATE \`zmt\`.\`news\` SET \`title\` = ?, \`content\` = ? WHERE \`id\` = ?;`, [title, JSON.stringify(content), newsId]);
 
         return {
             data: result,

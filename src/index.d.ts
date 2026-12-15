@@ -701,7 +701,7 @@ export interface CustomVideoElement extends CustomElement {
     videoType: string;
 }
 
-export type CustomElements = Array<
+export type AnyCustomElement =
     | CustomTitleElement
     | CustomSubtitleElement
     | CustomParagraphElement
@@ -716,8 +716,9 @@ export type CustomElements = Array<
     | CustomSourceElement
     | CustomTableElement
     | CustomMultipleListsElement
-    | CustomVideoElement
->;
+    | CustomVideoElement;
+
+export type CustomElements = AnyCustomElement[];
 
 export type DashboardNavigationOptions = "main" | "edit-sites" | "create-blog" | "edit-blog" | "create-news" | "edit-news";
 
@@ -738,6 +739,9 @@ export type DashboardEditTypes =
     | "addVideo"
     | "addTable"
     | "addPdfViewer"
+    | "addMultipleButtons"
+    | "addMultipleLists"
+    | "addSpecificTeam"
     | "editTitle"
     | "editSubtitle"
     | "editParagraph"
@@ -748,27 +752,13 @@ export type DashboardEditTypes =
     | "editImage"
     | "editMultipleImages"
     | "editImageWithText"
-    | "addNewsImage"
-    | "addNewsPdf"
-    | "addNewsMultipleImages"
-    | "addNewsTitle"
-    | "addNewsSubtitle"
-    | "addNewsParagraph"
-    | "addNewsLine"
-    | "editNewsTitle"
-    | "editNewsSubtitle"
-    | "editNewsParagraph"
-    | "editNewsMultipleImages"
     | "editVideo"
     | "editTable"
     | "editPdfViewer"
     | "editSourcePart1"
     | "editSourcePart2"
-    | "addMultipleButtons"
     | "editMultipleButtons"
-    | "addMultipleLists"
-    | "editMultipleLists"
-    | "addSpecificTeam";
+    | "editMultipleLists";
 
 export type Team = {
     id: number;
@@ -840,36 +830,12 @@ export type BlogContent = {
 
 export type News = {
     id: number;
+    title: string;
     date: string;
-    data: NewsContent;
+    content: NewsContent;
 };
 
-export interface NewsContentBase {
-    type: "image" | "pdf" | "multipleImages";
-    content: CustomElements;
-    imageUrl?: string;
-    imageAlt?: string;
-    imagePosition?: "left" | "center" | "right";
-    pdfUrl?: string;
-}
-
-export interface NewsContentImage extends NewsContentBase {
-    type: "image";
-    imageUrl: string;
-    imageAlt: string;
-    imagePosition: "left" | "center" | "right";
-}
-
-export interface NewsContentPdf extends NewsContentBase {
-    type: "pdf";
-    pdfUrl: string;
-}
-
-export interface NewsContentMultipleImages extends NewsContentBase {
-    type: "multipleImages";
-}
-
-export type NewsContent = NewsContentImage | NewsContentPdf | NewsContentMultipleImages;
+export type NewsContent = CustomElements;
 
 export type VisitorCounts = {
     bounces: { value: number; prev: number };

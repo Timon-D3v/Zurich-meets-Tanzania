@@ -4,52 +4,30 @@ import { PUBLIC_CONFIG } from "../../../publicConfig";
 import { NewsService } from "../../services/news.service";
 import { NotificationService } from "../../services/notification.service";
 import { isPlatformBrowser } from "@angular/common";
-import { CustomTitleComponent } from "../custom-title/custom-title.component";
-import { CustomSubtitleComponent } from "../custom-subtitle/custom-subtitle.component";
-import { CustomParagraphComponent } from "../custom-paragraph/custom-paragraph.component";
-import { CustomImageComponent } from "../custom-image/custom-image.component";
-import { CustomImageCarouselComponent } from "../custom-image-carousel/custom-image-carousel.component";
-import { CustomImageWithTextComponent } from "../custom-image-with-text/custom-image-with-text.component";
-import { CustomLineComponent } from "../custom-line/custom-line.component";
-import { TeamFromIdComponent } from "../team-from-id/team-from-id.component";
 import { LoadingComponent } from "../loading/loading.component";
-import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
-import { SanitizerService } from "../../services/sanitizer.service";
+import { CustomComponentsWrapperComponent } from "../custom-components-wrapper/custom-components-wrapper.component";
 
 @Component({
     selector: "app-news",
-    imports: [CustomTitleComponent, CustomSubtitleComponent, CustomParagraphComponent, CustomImageComponent, CustomImageCarouselComponent, CustomImageWithTextComponent, CustomLineComponent, TeamFromIdComponent, LoadingComponent],
+    imports: [LoadingComponent, CustomComponentsWrapperComponent],
     templateUrl: "./news.component.html",
     styleUrl: "./news.component.scss",
 })
 export class NewsComponent {
     id = input<number>(-1);
-    newsTitle = input<string | null>(null);
+    isCurrentNews = input<boolean>(false);
 
     news = signal<News>(PUBLIC_CONFIG.NEWS.LOADING(PUBLIC_CONFIG.FALLBACK_IMAGE_URL));
 
     failedFetching = signal<boolean>(false);
 
     private newsService = inject(NewsService);
-    private sanitizerService = inject(SanitizerService);
     private notificationService = inject(NotificationService);
-
-    private sanitizer = inject(DomSanitizer);
 
     private platformId = inject(PLATFORM_ID);
 
-    pdfUrl = signal<SafeResourceUrl>(this.sanitizer.bypassSecurityTrustResourceUrl("about:blank"));
-
     private _updateContent = effect(() => {
         this.loadNews(this.id());
-    });
-
-    private _updatePdfUrl = effect(async () => {
-        const pdfUrl = await this.sanitizePdfUrl(this.news().data?.pdfUrl);
-
-        console.log("Sanitized PDF URL:", pdfUrl);
-
-        this.pdfUrl.set(pdfUrl);
     });
 
     ngOnInit(): void {
@@ -105,28 +83,5 @@ export class NewsComponent {
             hour: "numeric",
             minute: "2-digit",
         });
-    }
-
-    formatTitleDate(dateString: string): string {
-        return new Date(dateString).toLocaleDateString("de-DE", {
-            weekday: "short",
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-        });
-    }
-
-    async sanitizePdfUrl(url: any): Promise<SafeResourceUrl> {
-        const backupUrl = this.sanitizer.bypassSecurityTrustResourceUrl("about:blank");
-
-        if (typeof url === "string") {
-            const isTrusted = await this.sanitizerService.verifyUrlIsTrusted(url);
-
-            if (isTrusted) {
-                return this.sanitizer.bypassSecurityTrustResourceUrl(url);
-            }
-        }
-
-        return backupUrl;
     }
 }

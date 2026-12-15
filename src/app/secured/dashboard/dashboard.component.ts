@@ -24,6 +24,8 @@ import {
     CustomMultipleListsElement,
     GetAllTeamsApiEndpointResponse,
     Team,
+    CustomElement,
+    AnyCustomElement,
 } from "../../..";
 import { PUBLIC_CONFIG } from "../../../publicConfig";
 import { TeamService } from "../../services/team.service";
@@ -144,6 +146,7 @@ export class DashboardComponent implements OnInit {
      */
 
     mobileNavOpen = signal<boolean>(false);
+    editIsNews = signal<boolean>(false);
 
     /*
      * ===============================================================
@@ -366,9 +369,9 @@ export class DashboardComponent implements OnInit {
      */
 
     news: { newNews: WritableSignal<News>; existingNews: { [key: string]: WritableSignal<News> } } = {
-        newNews: signal<News>({ id: -1, date: "1900/12/22", data: { type: "image", imageUrl: PUBLIC_CONFIG.FALLBACK_IMAGE_URL, imageAlt: "", imagePosition: "center", content: [] } }),
+        newNews: signal<News>({ id: -1, title: "Fallback Title", date: "1900/12/22", content: [] }),
         existingNews: {
-            awaitSelection: signal<News>({ id: -2, date: "1900/12/22", data: { type: "image", imageUrl: PUBLIC_CONFIG.FALLBACK_IMAGE_URL, imageAlt: "", imagePosition: "center", content: [] } }),
+            awaitSelection: signal<News>({ id: -2, title: "Fallback Title", date: "1900/12/22", content: [] }),
         },
     };
 
@@ -836,6 +839,46 @@ export class DashboardComponent implements OnInit {
         }
     }
 
+    addNewElement(element: AnyCustomElement, isNews: boolean): void {
+        if (isNews) {
+            this.getCurrentNewsEditSignal().update((news: News): News => {
+                return {
+                    ...news,
+                    content: [...news.content, element],
+                };
+            });
+        } else {
+            this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
+                return {
+                    ...siteOrBlog,
+                    data: [element, ...siteOrBlog.data],
+                };
+            });
+        }
+    }
+
+    replaceElement(element: AnyCustomElement, index: number, isNews: boolean): void {
+        if (isNews) {
+            this.getCurrentNewsEditSignal().update((news: News): News => {
+                news.content[index] = element;
+
+                return {
+                    ...news,
+                    content: [...news.content],
+                };
+            });
+        } else {
+            this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
+                siteOrBlog.data[index] = element;
+
+                return {
+                    ...siteOrBlog,
+                    data: [...siteOrBlog.data],
+                };
+            });
+        }
+    }
+
     /*
      * ===============================================================
      *                   SUBMIT EDITS FUNCTIONS
@@ -1124,7 +1167,7 @@ export class DashboardComponent implements OnInit {
         this.submitEditsButton.set("Speichern...");
 
         // Remove unused images from storage
-        const indicesToRemove = this.getIndicesToRemoveUnusedImagesFromStorage(this.news.newNews().data, this.newsImages.newNews);
+        const indicesToRemove = this.getIndicesToRemoveUnusedImagesFromStorage(this.news.newNews(), this.newsImages.newNews);
 
         for (const index of indicesToRemove.reverse()) {
             this.newsImages.newNews.splice(index, 1);
@@ -1132,7 +1175,7 @@ export class DashboardComponent implements OnInit {
 
         const shouldSendNewsletter = await this.awaitConfirmation("Newsletter versenden?", "Möchtest du einen Newsletter an alle Abonnenten versenden, um sie über die neue News zu informieren?", "Ja", "Nein");
 
-        const request = this.newsService.createNews(this.news.newNews().data, this.newsImages.newNews, shouldSendNewsletter);
+        const request = this.newsService.createNews(this.news.newNews().title, this.news.newNews().content, this.newsImages.newNews, shouldSendNewsletter);
 
         request.subscribe({
             next: (response: ApiEndpointResponse) => {
@@ -1152,7 +1195,7 @@ export class DashboardComponent implements OnInit {
                 this.currentActiveNewsEdit.set("awaitSelection");
 
                 this.newsImages.newNews = [];
-                this.news.newNews = signal<News>({ id: -1, date: "1900/12/22", data: { type: "image", imageUrl: PUBLIC_CONFIG.FALLBACK_IMAGE_URL, imageAlt: "", imagePosition: "center", content: [] } });
+                this.news.newNews = signal<News>({ id: -1, title: "Fallback Title", date: "1900/12/22", content: [] });
             },
             error: (error) => {
                 console.error("Error while creating news:", error);
@@ -1165,7 +1208,7 @@ export class DashboardComponent implements OnInit {
         this.submitEditsButton.set("Speichern...");
 
         // Remove unused images from storage
-        const indicesToRemove = this.getIndicesToRemoveUnusedImagesFromStorage(this.news.existingNews[this.currentActiveNewsEdit()]().data, this.newsImages.existingNews[this.currentActiveNewsEdit()]);
+        const indicesToRemove = this.getIndicesToRemoveUnusedImagesFromStorage(this.news.existingNews[this.currentActiveNewsEdit()]().content, this.newsImages.existingNews[this.currentActiveNewsEdit()]);
 
         for (const index of indicesToRemove.reverse()) {
             this.newsImages.existingNews[this.currentActiveNewsEdit()].splice(index, 1);
@@ -1176,7 +1219,7 @@ export class DashboardComponent implements OnInit {
 
         const shouldSendNewsletter = await this.awaitConfirmation("Newsletter versenden?", "Möchtest du einen Newsletter an alle Abonnenten versenden, um sie über die neue News zu informieren?", "Ja", "Nein");
 
-        const request = this.newsService.updateNews(currentNews.id, currentNews.data, currentNewsImages, shouldSendNewsletter);
+        const request = this.newsService.updateNews(currentNews.id, currentNews.title, currentNews.content, currentNewsImages, shouldSendNewsletter);
 
         request.subscribe({
             next: (response: ApiEndpointResponse) => {
@@ -1208,7 +1251,7 @@ export class DashboardComponent implements OnInit {
      * ===============================================================
      */
 
-    generateEditFunction(type: DashboardEditTypes): Function {
+    generateEditFunction(type: DashboardEditTypes, isNews: boolean = false): Function {
         const _this = this;
 
         const editFunction = async () => {
@@ -1218,22 +1261,23 @@ export class DashboardComponent implements OnInit {
             }
 
             _this.currentActionToPerform.set(type);
+            _this.editIsNews.set(isNews);
 
-            if (type === "addTitle" || type === "addNewsTitle") {
+            if (type === "addTitle") {
                 _this.titleInputOpen.set(true);
 
                 _this.titleInputTitle.set("Titel eingeben:");
                 _this.titleInputDescription.set("Bitte gib den Titel ein, den du hinzufügen möchtest. Du kannst ihn auch nachher noch bearbeiten.");
                 _this.titleInputLabel.set("Titel:");
                 _this.titleInputPlaceholder.set("Titel eingeben");
-            } else if (type === "addSubtitle" || type === "addNewsSubtitle") {
+            } else if (type === "addSubtitle") {
                 _this.titleInputOpen.set(true);
 
                 _this.titleInputTitle.set("Untertitel eingeben:");
                 _this.titleInputDescription.set("Bitte gib den Untertitel ein, den du hinzufügen möchtest. Du kannst ihn auch nachher noch bearbeiten.");
                 _this.titleInputLabel.set("Untertitel:");
                 _this.titleInputPlaceholder.set("Untertitel eingeben");
-            } else if (type === "addParagraph" || type === "addImageWithText" || type === "addNewsParagraph") {
+            } else if (type === "addParagraph" || type === "addImageWithText") {
                 _this.textInputOpen.set(true);
             } else if (type === "addImage") {
                 _this.imageEditInputOpen.set(true);
@@ -1257,12 +1301,7 @@ export class DashboardComponent implements OnInit {
             } else if (type === "addLine") {
                 const element = _this.editService.addLine();
 
-                _this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-                    return {
-                        ...siteOrBlog,
-                        data: [element, ...siteOrBlog.data],
-                    };
-                });
+                _this.addNewElement(element, isNews);
             } else if (type === "addCurrentTeam") {
                 const request = _this.teamService.getCurrentTeam();
 
@@ -1276,12 +1315,7 @@ export class DashboardComponent implements OnInit {
 
                         const element = _this.editService.addCurrentTeam(response.data.id);
 
-                        _this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-                            return {
-                                ...siteOrBlog,
-                                data: [element, ...siteOrBlog.data],
-                            };
-                        });
+                        _this.addNewElement(element, isNews);
                     },
                     error: (error) => {
                         console.error("Fehler beim Laden des Teams:", error);
@@ -1315,21 +1349,24 @@ export class DashboardComponent implements OnInit {
             } else if (type === "addBoard") {
                 const element = _this.editService.addBoard();
 
-                _this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-                    return {
-                        ...siteOrBlog,
-                        data: [element, ...siteOrBlog.data],
-                    };
-                });
+                _this.addNewElement(element, isNews);
+            } else if (type === "addVideo") {
+                _this.fileInputOpen.set(true);
+
+                _this.fileInputAccept.set(["video/mp4", "video/quicktime", "video/webm", "video/x-msvideo", "video/mpeg", "video/x-matroska"].join(", "));
+            } else if (type === "addPdfViewer") {
+                _this.fileInputOpen.set(true);
+
+                _this.fileInputAccept.set("application/pdf, .pdf");
             } else if (type === "editGeneralTitle") {
                 _this.titleEditInputOpen.set(true);
 
-                _this.titleEditInputTitle.set("Seitentitel eingeben:");
-                _this.titleEditInputDescription.set("Bitte gib den Seitentitel ein, den du für die Seite verwenden möchtest.");
-                _this.titleEditInputLabel.set("Seitentitel:");
-                _this.titleEditInputPlaceholder.set("Seitentitel eingeben");
+                _this.titleEditInputTitle.set("Haupttitel eingeben:");
+                _this.titleEditInputDescription.set(`Bitte gib den Haupttitel ein, den du für ${isNews ? "die aktuellen News" : "die Seite"} verwenden möchtest.`);
+                _this.titleEditInputLabel.set("Haupttitel:");
+                _this.titleEditInputPlaceholder.set("Haupttitel eingeben");
 
-                _this.titleEditInputValue.set(_this.getCurrentEditSignal()().metadata.title);
+                _this.titleEditInputValue.set(isNews ? _this.getCurrentNewsEditSignal()().title : _this.getCurrentEditSignal()().metadata.title);
             } else if (type === "editGeneralSubtitle") {
                 _this.titleEditInputOpen.set(true);
 
@@ -1356,44 +1393,6 @@ export class DashboardComponent implements OnInit {
                 _this.imageEditInputLabel.set("Bild:");
 
                 _this.imageEditInputPlaceholderUrl.set(_this.getCurrentEditSignal()().metadata.imageUrl);
-            } else if (type === "addNewsImage") {
-                _this.imageEditInputOpen.set(true);
-
-                _this.imageEditInputTitle.set("Bild auswählen:");
-                _this.imageEditInputDescription.set("Bitte wähle ein Bild aus, dass du verwenden möchtest.");
-                _this.imageEditInputLabel.set("Bild:");
-
-                _this.imageEditInputPlaceholderUrl.set(_this.getCurrentNewsEditSignal()().data.imageUrl || PUBLIC_CONFIG.FALLBACK_IMAGE_URL);
-            } else if (type === "addNewsPdf") {
-                _this.fileInputOpen.set(true);
-
-                _this.fileInputAccept.set("application/pdf, .pdf");
-            } else if (type === "addVideo") {
-                _this.fileInputOpen.set(true);
-
-                _this.fileInputAccept.set(["video/mp4", "video/quicktime", "video/webm", "video/x-msvideo", "video/mpeg", "video/x-matroska"].join(", "));
-            } else if (type === "addPdfViewer") {
-                _this.fileInputOpen.set(true);
-
-                _this.fileInputAccept.set("application/pdf, .pdf");
-            } else if (type === "addNewsMultipleImages") {
-                _this.multipleImagesInputOpen.set(true);
-
-                _this.multipleImagesEditInputTitle.set("Bilder auswählen:");
-                _this.multipleImagesEditInputDescription.set("Bitte wähle Bilder aus, die du verwenden möchtest.");
-                _this.multipleImagesEditInputLabel.set("Bilder:");
-            } else if (type === "addNewsLine") {
-                const element = _this.editService.addLine();
-
-                _this.getCurrentNewsEditSignal().update((news: News): News => {
-                    return {
-                        ...news,
-                        data: {
-                            ...news.data,
-                            content: [...news.data.content, element],
-                        },
-                    };
-                });
             } else {
                 _this.notificationService.error("Unbekannte Aktion", "Diese Aktion kann nicht verarbeitet werden.");
             }
@@ -1408,14 +1407,12 @@ export class DashboardComponent implements OnInit {
      * ===============================================================
      */
 
-    handleMove(event: CdkDragDrop<string[]>): void {
-        moveItemInArray(this.getCurrentEditSignal()().data, event.previousIndex, event.currentIndex);
-    }
-
-    handleEdit(index: number): void {
+    handleEdit(index: number, isNews: boolean = false): void {
         this.currentIndexToEdit.set(index);
 
-        const elementToEdit = this.getCurrentEditSignal()().data[index];
+        const elementToEdit = isNews ? this.getCurrentNewsEditSignal()().content[index] : this.getCurrentEditSignal()().data[index];
+
+        this.editIsNews.set(isNews);
 
         switch (elementToEdit.type) {
             case "title":
@@ -1570,6 +1567,10 @@ export class DashboardComponent implements OnInit {
         }
     }
 
+    handleMove(event: CdkDragDrop<string[]>): void {
+        moveItemInArray(this.getCurrentEditSignal()().data, event.previousIndex, event.currentIndex);
+    }
+
     async handleDelete(index: number): Promise<void> {
         const confirmDeletion = await this.awaitConfirmation("Löschen bestätigen", "Möchtest du dieses Element wirklich löschen?", "Löschen", "Abbrechen");
 
@@ -1588,66 +1589,7 @@ export class DashboardComponent implements OnInit {
     }
 
     handleNewsMove(event: CdkDragDrop<string[]>): void {
-        moveItemInArray(this.getCurrentNewsEditSignal()().data.content, event.previousIndex, event.currentIndex);
-    }
-
-    handleNewsEdit(index: number): void {
-        this.currentIndexToEdit.set(index);
-
-        const elementToEdit = this.getCurrentNewsEditSignal()().data.content[index];
-
-        switch (elementToEdit.type) {
-            case "title":
-                this.currentActionToPerform.set("editNewsTitle");
-                this.titleEditInputOpen.set(true);
-
-                this.titleEditInputTitle.set("Titel bearbeiten:");
-                this.titleEditInputDescription.set("Bitte bearbeite den Titel nach Bedarf.");
-                this.titleEditInputLabel.set("Titel:");
-                this.titleEditInputPlaceholder.set("Titel eingeben");
-                this.titleEditInputValue.set(elementToEdit.content);
-
-                break;
-
-            case "subtitle":
-                this.currentActionToPerform.set("editNewsSubtitle");
-                this.titleEditInputOpen.set(true);
-
-                this.titleEditInputTitle.set("Untertitel bearbeiten:");
-                this.titleEditInputDescription.set("Bitte bearbeite den Untertitel nach Bedarf.");
-                this.titleEditInputLabel.set("Untertitel:");
-                this.titleEditInputPlaceholder.set("Untertitel eingeben");
-                this.titleEditInputValue.set(elementToEdit.content);
-
-                break;
-
-            case "paragraph":
-                this.currentActionToPerform.set("editNewsParagraph");
-                this.textEditInputOpen.set(true);
-
-                this.textEditInputTitle.set("Text bearbeiten:");
-                this.textEditInputDescription.set("Bitte bearbeite den Text nach Bedarf.");
-                this.textEditInputLabel.set("Text:");
-                this.textEditInputPlaceholder.set("Text eingeben");
-                this.textEditInputValue.set(elementToEdit.content);
-
-                break;
-
-            case "multipleImages":
-                this.currentActionToPerform.set("editNewsMultipleImages");
-                this.multipleImagesEditInputOpen.set(true);
-
-                this.multipleImagesEditInputTitle.set("Bilder ändern:");
-                this.multipleImagesEditInputDescription.set("Bitte wähle neue Bilder aus, um die aktuellen zu ersetzen. Du kannst ausserdem einzelne Bilder hinzufügen oder entfernen oder einfach die Reihenfolge verändern.");
-                this.multipleImagesEditInputLabel.set("Bilder:");
-                this.multipleImagesEditInputValue.set(elementToEdit.images);
-
-                break;
-
-            default:
-                this.notificationService.error("Unbekanntes Element", "Dieses Element kann nicht bearbeitet werden.");
-                break;
-        }
+        moveItemInArray(this.getCurrentNewsEditSignal()().content, event.previousIndex, event.currentIndex);
     }
 
     async handleNewsDelete(index: number): Promise<void> {
@@ -1658,14 +1600,11 @@ export class DashboardComponent implements OnInit {
         }
 
         this.getCurrentNewsEditSignal().update((news: News): News => {
-            news.data.content.splice(index, 1);
+            news.content.splice(index, 1);
 
             return {
                 ...news,
-                data: {
-                    ...news.data,
-                    content: [...news.data.content],
-                },
+                content: [...news.content],
             };
         });
     }
@@ -1680,21 +1619,25 @@ export class DashboardComponent implements OnInit {
         this.titleInputOpen.set(false);
         this.titleEditInputOpen.set(false);
 
+        const isNews = this.editIsNews();
+
+        this.editIsNews.set(false);
+
         switch (this.currentActionToPerform()) {
             case "addTitle":
-                this.addTitle(content);
+                this.addTitle(content, isNews);
                 break;
             case "editTitle":
-                this.editTitle(content);
+                this.editTitle(content, isNews);
                 break;
             case "addSubtitle":
-                this.addSubtitle(content);
+                this.addSubtitle(content, isNews);
                 break;
             case "editSubtitle":
-                this.editSubtitle(content);
+                this.editSubtitle(content, isNews);
                 break;
             case "editGeneralTitle":
-                this.editGeneralTitle(content);
+                this.editGeneralTitle(content, isNews);
                 break;
             case "editGeneralSubtitle":
                 this.editGeneralSubtitle(content);
@@ -1702,29 +1645,17 @@ export class DashboardComponent implements OnInit {
             case "editAuthor":
                 this.editAuthor(content);
                 break;
-            case "addNewsTitle":
-                this.addNewsTitle(content);
-                break;
-            case "editNewsTitle":
-                this.editNewsTitle(content);
-                break;
-            case "addNewsSubtitle":
-                this.addNewsSubtitle(content);
-                break;
-            case "editNewsSubtitle":
-                this.editNewsSubtitle(content);
-                break;
             case "addSourcePart1":
-                this.addSourcePart1(content);
+                this.addSourcePart1(content, isNews);
                 break;
             case "addSourcePart2":
-                this.addSourcePart2(content);
+                this.addSourcePart2(content, isNews);
                 break;
             case "editSourcePart1":
-                this.editSourcePart1(content);
+                this.editSourcePart1(content, isNews);
                 break;
             case "editSourcePart2":
-                this.editSourcePart2(content);
+                this.editSourcePart2(content, isNews);
                 break;
             default:
                 this.notificationService.error("Unbekannte Aktion", "Diese Aktion kann nicht mit dem aktuellen Popup verarbeitet werden.");
@@ -1736,24 +1667,22 @@ export class DashboardComponent implements OnInit {
         this.textInputOpen.set(false);
         this.textEditInputOpen.set(false);
 
+        const isNews = this.editIsNews();
+
+        this.editIsNews.set(false);
+
         switch (this.currentActionToPerform()) {
             case "addParagraph":
-                this.addParagraph(content);
+                this.addParagraph(content, isNews);
                 break;
             case "editParagraph":
-                this.editParagraph(content);
+                this.editParagraph(content, isNews);
                 break;
             case "addImageWithText":
-                this.addImageWithTextPart1(content);
+                this.addImageWithTextPart1(content, isNews);
                 break;
             case "editImageWithText":
-                this.editImageWithTextPart1(content);
-                break;
-            case "addNewsParagraph":
-                this.addNewsParagraph(content);
-                break;
-            case "editNewsParagraph":
-                this.editNewsParagraph(content);
+                this.editImageWithTextPart1(content, isNews);
                 break;
             default:
                 this.notificationService.error("Unbekannte Aktion", "Diese Aktion kann nicht mit dem aktuellen Popup verarbeitet werden.");
@@ -1788,6 +1717,10 @@ export class DashboardComponent implements OnInit {
 
         this.closePopupWithoutConfirmation();
 
+        const isNews = this.editIsNews();
+
+        this.editIsNews.set(false);
+
         // Format of the output: Team Motto String [01.01.2001 | {{id}}]
         const id = Number(selectedOption.split("|").pop()?.trim().replace("]", ""));
 
@@ -1808,12 +1741,7 @@ export class DashboardComponent implements OnInit {
 
                 const element = this.editService.addCurrentTeam(response.data.id);
 
-                this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-                    return {
-                        ...siteOrBlog,
-                        data: [element, ...siteOrBlog.data],
-                    };
-                });
+                this.addNewElement(element, isNews);
             },
             error: (error) => {
                 console.error("Fehler beim Laden des Teams:", error);
@@ -1827,6 +1755,10 @@ export class DashboardComponent implements OnInit {
         this.imageInputOpen.set(false);
         this.imageEditInputOpen.set(false);
 
+        const isNews = this.editIsNews();
+
+        this.editIsNews.set(false);
+
         if (file.file === null) {
             this.notificationService.info("Kein Bild ausgewählt", "Bitte wähle ein Bild aus, um diese Funktion zu nutzen.");
 
@@ -1835,22 +1767,19 @@ export class DashboardComponent implements OnInit {
 
         switch (this.currentActionToPerform()) {
             case "addImage":
-                this.addImage(file as { file: File; url: string });
+                this.addImage(file as { file: File; url: string }, isNews);
                 break;
             case "editImage":
-                this.editImage(file as { file: File; url: string });
+                this.editImage(file as { file: File; url: string }, isNews);
                 break;
             case "addImageWithText":
-                this.addImageWithTextPart2(file as { file: File; url: string });
+                this.addImageWithTextPart2(file as { file: File; url: string }, isNews);
                 break;
             case "editImageWithText":
-                this.editImageWithTextPart2(file as { file: File; url: string });
+                this.editImageWithTextPart2(file as { file: File; url: string }, isNews);
                 break;
             case "editTitleImage":
                 this.editGeneralImage(file as { file: File; url: string });
-                break;
-            case "addNewsImage":
-                this.addNewsImage(file as { file: File; url: string });
                 break;
             default:
                 this.notificationService.error("Unbekannte Aktion", "Diese Aktion kann nicht mit dem aktuellen Popup verarbeitet werden.");
@@ -1871,6 +1800,10 @@ export class DashboardComponent implements OnInit {
         this.fileInputOpen.set(false);
         this.fileEditInputOpen.set(false);
 
+        const isNews = this.editIsNews();
+
+        this.editIsNews.set(false);
+
         if (file === null) {
             this.notificationService.info("Keine Datei ausgewählt", "Bitte wähle eine Datei aus, um diese Funktion zu nutzen.");
 
@@ -1878,20 +1811,17 @@ export class DashboardComponent implements OnInit {
         }
 
         switch (this.currentActionToPerform()) {
-            case "addNewsPdf":
-                this.addNewsPdf(file);
-                break;
             case "addPdfViewer":
-                this.addPdfViewer(file);
+                this.addPdfViewer(file, isNews);
                 break;
             case "addVideo":
-                this.addVideo(file);
+                this.addVideo(file, isNews);
                 break;
             case "editVideo":
-                this.editVideo(file);
+                this.editVideo(file, isNews);
                 break;
             case "editPdfViewer":
-                this.editPdfViewer(file);
+                this.editPdfViewer(file, isNews);
                 break;
             default:
                 this.notificationService.error("Unbekannte Aktion", "Diese Aktion kann nicht mit dem aktuellen Popup verarbeitet werden.");
@@ -1903,18 +1833,16 @@ export class DashboardComponent implements OnInit {
         this.multipleImagesInputOpen.set(false);
         this.multipleImagesEditInputOpen.set(false);
 
+        const isNews = this.editIsNews();
+
+        this.editIsNews.set(false);
+
         switch (this.currentActionToPerform()) {
             case "addMultipleImages":
-                this.addMultipleImages(files);
+                this.addMultipleImages(files, isNews);
                 break;
             case "editMultipleImages":
-                this.editMultipleImages(files);
-                break;
-            case "addNewsMultipleImages":
-                this.addNewsMultipleImages(files);
-                break;
-            case "editNewsMultipleImages":
-                this.editNewsMultipleImages(files);
+                this.editMultipleImages(files, isNews);
                 break;
             default:
                 this.notificationService.error("Unbekannte Aktion", "Diese Aktion kann nicht mit dem aktuellen Popup verarbeitet werden.");
@@ -1926,12 +1854,16 @@ export class DashboardComponent implements OnInit {
         this.tableInputOpen.set(false);
         this.tableEditInputOpen.set(false);
 
+        const isNews = this.editIsNews();
+
+        this.editIsNews.set(false);
+
         switch (this.currentActionToPerform()) {
             case "addTable":
-                this.addTable(table);
+                this.addTable(table, isNews);
                 break;
             case "editTable":
-                this.editTable(table);
+                this.editTable(table, isNews);
                 break;
             default:
                 this.notificationService.error("Unbekannte Aktion", "Diese Aktion kann nicht mit dem aktuellen Popup verarbeitet werden.");
@@ -1943,12 +1875,16 @@ export class DashboardComponent implements OnInit {
         this.multipleButtonsInputOpen.set(false);
         this.multipleButtonsEditInputOpen.set(false);
 
+        const isNews = this.editIsNews();
+
+        this.editIsNews.set(false);
+
         switch (this.currentActionToPerform()) {
             case "addMultipleButtons":
-                this.addMultipleButtons(buttons);
+                this.addMultipleButtons(buttons, isNews);
                 break;
             case "editMultipleButtons":
-                this.editMultipleButtons(buttons);
+                this.editMultipleButtons(buttons, isNews);
                 break;
             default:
                 this.notificationService.error("Unbekannte Aktion", "Diese Aktion kann nicht mit dem aktuellen Popup verarbeitet werden.");
@@ -1960,12 +1896,16 @@ export class DashboardComponent implements OnInit {
         this.multipleListsInputOpen.set(false);
         this.multipleListsEditInputOpen.set(false);
 
+        const isNews = this.editIsNews();
+
+        this.editIsNews.set(false);
+
         switch (this.currentActionToPerform()) {
             case "addMultipleLists":
-                this.addMultipleLists(lists);
+                this.addMultipleLists(lists, isNews);
                 break;
             case "editMultipleLists":
-                this.editMultipleLists(lists);
+                this.editMultipleLists(lists, isNews);
                 break;
             default:
                 this.notificationService.error("Unbekannte Aktion", "Diese Aktion kann nicht mit dem aktuellen Popup verarbeitet werden.");
@@ -1985,7 +1925,7 @@ export class DashboardComponent implements OnInit {
      * ===============================================================
      */
 
-    addTitle(content: string): void {
+    addTitle(content: string, isNews: boolean): void {
         if (!content) {
             this.notificationService.info("Leere Eingabe", "Der Titel wurde nicht hinzugefügt, da kein Inhalt eingegeben wurde.");
             return;
@@ -1993,34 +1933,10 @@ export class DashboardComponent implements OnInit {
 
         const element = this.editService.addTitle(content);
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            return {
-                ...siteOrBlog,
-                data: [element, ...siteOrBlog.data],
-            };
-        });
+        this.addNewElement(element, isNews);
     }
 
-    addNewsTitle(content: string): void {
-        if (!content) {
-            this.notificationService.info("Leere Eingabe", "Der Titel wurde nicht hinzugefügt, da kein Inhalt eingegeben wurde.");
-            return;
-        }
-
-        const element = this.editService.addTitle(content);
-
-        this.getCurrentNewsEditSignal().update((news: News): News => {
-            return {
-                ...news,
-                data: {
-                    ...news.data,
-                    content: [...news.data.content, element],
-                },
-            };
-        });
-    }
-
-    addSubtitle(content: string): void {
+    addSubtitle(content: string, isNews: boolean): void {
         if (!content) {
             this.notificationService.info("Leere Eingabe", "Der Untertitel wurde nicht hinzugefügt, da kein Inhalt eingegeben wurde.");
             return;
@@ -2028,34 +1944,10 @@ export class DashboardComponent implements OnInit {
 
         const element = this.editService.addSubtitle(content);
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            return {
-                ...siteOrBlog,
-                data: [element, ...siteOrBlog.data],
-            };
-        });
+        this.addNewElement(element, isNews);
     }
 
-    addNewsSubtitle(content: string): void {
-        if (!content) {
-            this.notificationService.info("Leere Eingabe", "Der Untertitel wurde nicht hinzugefügt, da kein Inhalt eingegeben wurde.");
-            return;
-        }
-
-        const element = this.editService.addSubtitle(content);
-
-        this.getCurrentNewsEditSignal().update((news: News): News => {
-            return {
-                ...news,
-                data: {
-                    ...news.data,
-                    content: [...news.data.content, element],
-                },
-            };
-        });
-    }
-
-    addParagraph(content: string): void {
+    addParagraph(content: string, isNews: boolean): void {
         if (!content) {
             this.notificationService.info("Leere Eingabe", "Der Text wurde nicht hinzugefügt, da kein Inhalt eingegeben wurde.");
             return;
@@ -2063,74 +1955,18 @@ export class DashboardComponent implements OnInit {
 
         const element = this.editService.addParagraph(content);
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            return {
-                ...siteOrBlog,
-                data: [element, ...siteOrBlog.data],
-            };
-        });
+        this.addNewElement(element, isNews);
     }
 
-    addNewsParagraph(content: string): void {
-        if (!content) {
-            this.notificationService.info("Leere Eingabe", "Der Text wurde nicht hinzugefügt, da kein Inhalt eingegeben wurde.");
-            return;
-        }
-
-        const element = this.editService.addParagraph(content);
-
-        this.getCurrentNewsEditSignal().update((news: News): News => {
-            return {
-                ...news,
-                data: {
-                    ...news.data,
-                    content: [...news.data.content, element],
-                },
-            };
-        });
-    }
-
-    addImage(file: { file: File; url: string }): void {
+    addImage(file: { file: File; url: string }, isNews: boolean): void {
         this.getCurrentImageStorage().push(file);
 
         const element = this.editService.addImage(file.url, file.file.name);
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            return {
-                ...siteOrBlog,
-                data: [element, ...siteOrBlog.data],
-            };
-        });
+        this.addNewElement(element, isNews);
     }
 
-    async addNewsImage(file: { file: File; url: string }): Promise<void> {
-        this.getCurrentImageStorage().push(file);
-
-        const element = this.editService.addImage(file.url, file.file.name);
-
-        const sideOfImage = (await this.awaitSelection(
-            ["Links", "In der Mitte", "Rechts"],
-            "Seite wählen:",
-            "Wo ist der wichtigste Teil des Bildes? Dies hilft uns, das Bild auf verschiedenen Bildschirmgrössen optimal zuzuschneiden.",
-            "Position:",
-            "In der Mitte",
-        )) as "Links" | "In der Mitte" | "Rechts";
-
-        this.getCurrentNewsEditSignal().update((news: News): News => {
-            return {
-                ...news,
-                data: {
-                    type: "image",
-                    imageUrl: element.imageUrl,
-                    imageAlt: element.imageAlt,
-                    imagePosition: sideOfImage.replace("In der Mitte", "center").replace("Links", "left").replace("Rechts", "right") as "left" | "center" | "right",
-                    content: news.data.content.filter((contentElement): boolean => contentElement.type !== "multipleImages"),
-                },
-            };
-        });
-    }
-
-    addImageWithTextPart1(content: string): void {
+    addImageWithTextPart1(content: string, isNews: boolean): void {
         // Add the content to a cache variable and open the image input popup
 
         if (!content) {
@@ -2142,9 +1978,11 @@ export class DashboardComponent implements OnInit {
 
         this.currentActionToPerform.set("addImageWithText");
         this.imageInputOpen.set(true);
+
+        this.editIsNews.set(isNews);
     }
 
-    async addImageWithTextPart2(file: { file: File; url: string }): Promise<void> {
+    async addImageWithTextPart2(file: { file: File; url: string }, isNews: boolean): Promise<void> {
         // Get the content from the cache variable and add the element
         const shouldImageBePlacedRight = await this.awaitConfirmation("Seite wählen", "Möchtest du das Bild links oder rechts platzieren?", "Rechts", "Links", true);
 
@@ -2152,15 +1990,10 @@ export class DashboardComponent implements OnInit {
 
         const element = this.editService.addImageWithText(file.url, file.file.name, this.textWithImageTextCache(), shouldImageBePlacedRight ? "right" : "left");
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            return {
-                ...siteOrBlog,
-                data: [element, ...siteOrBlog.data],
-            };
-        });
+        this.addNewElement(element, isNews);
     }
 
-    addSourcePart1(content: string): void {
+    addSourcePart1(content: string, isNews: boolean): void {
         // Add the content to a cache variable and open the image input popup
 
         if (!content) {
@@ -2178,9 +2011,11 @@ export class DashboardComponent implements OnInit {
         this.titleInputDescription.set("Bitte gib die URL deiner Quelle ein, welche du hinzufügen möchtest. Du kannst sie auch nachher noch bearbeiten.");
         this.titleInputLabel.set("Quellen-URL:");
         this.titleInputPlaceholder.set("Quellen-URL eingeben");
+
+        this.editIsNews.set(isNews);
     }
 
-    addSourcePart2(content: string): void {
+    addSourcePart2(content: string, isNews: boolean): void {
         if (!content) {
             this.notificationService.info("Leere Eingabe", "Der Quelle wurde nicht hinzugefügt, da keine URL eingegeben wurde.");
             return;
@@ -2188,15 +2023,10 @@ export class DashboardComponent implements OnInit {
 
         const element = this.editService.addSource(this.sourceNameCache(), content);
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            return {
-                ...siteOrBlog,
-                data: [element, ...siteOrBlog.data],
-            };
-        });
+        this.addNewElement(element, isNews);
     }
 
-    addMultipleImages(files: { file: File; url: string }[]): void {
+    addMultipleImages(files: { file: File; url: string }[], isNews: boolean): void {
         if (files.length === 0) {
             this.notificationService.info("Keine Bilder ausgewählt", "Bitte wähle mindestens ein Bild aus, um diese Funktion zu nutzen.");
             return;
@@ -2215,45 +2045,10 @@ export class DashboardComponent implements OnInit {
 
         const element = this.editService.addMultipleImages(images);
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            return {
-                ...siteOrBlog,
-                data: [element, ...siteOrBlog.data],
-            };
-        });
+        this.addNewElement(element, isNews);
     }
 
-    addNewsMultipleImages(files: { file: File; url: string }[]): void {
-        if (files.length === 0) {
-            this.notificationService.info("Keine Bilder ausgewählt", "Bitte wähle mindestens ein Bild aus, um diese Funktion zu nutzen.");
-            return;
-        }
-
-        const images: { imageUrl: string; imageAlt: string }[] = [];
-
-        for (const file of files) {
-            this.getCurrentImageStorage().push(file);
-
-            images.push({
-                imageUrl: file.url,
-                imageAlt: file.file.name,
-            });
-        }
-
-        const element = this.editService.addMultipleImages(images);
-
-        this.getCurrentNewsEditSignal().update((news: News): News => {
-            return {
-                ...news,
-                data: {
-                    type: "multipleImages",
-                    content: [...news.data.content.filter((contentElement): boolean => contentElement.type !== "multipleImages"), element],
-                },
-            };
-        });
-    }
-
-    addNewsPdf(file: File): void {
+    addPdfViewer(file: File, isNews: boolean): void {
         if (file.type !== "application/pdf") {
             this.notificationService.info("Ungültige Datei", "Bitte wähle eine PDF-Datei aus, um diese Funktion zu nutzen.");
             return;
@@ -2263,39 +2058,12 @@ export class DashboardComponent implements OnInit {
 
         this.getCurrentImageStorage().push({ file, url: fileUrl });
 
-        this.getCurrentNewsEditSignal().update((news: News): News => {
-            return {
-                ...news,
-                data: {
-                    type: "pdf",
-                    pdfUrl: fileUrl,
-                    content: news.data.content.filter((contentElement): boolean => contentElement.type !== "multipleImages"),
-                },
-            };
-        });
+        const element = this.editService.addPdfViewer(fileUrl);
+
+        this.addNewElement(element, isNews);
     }
 
-    addPdfViewer(file: File): void {
-        if (file.type !== "application/pdf") {
-            this.notificationService.info("Ungültige Datei", "Bitte wähle eine PDF-Datei aus, um diese Funktion zu nutzen.");
-            return;
-        }
-
-        const fileUrl = URL.createObjectURL(file);
-
-        this.getCurrentImageStorage().push({ file, url: fileUrl });
-
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            const element = this.editService.addPdfViewer(fileUrl);
-
-            return {
-                ...siteOrBlog,
-                data: [element, ...siteOrBlog.data],
-            };
-        });
-    }
-
-    addVideo(file: File): void {
+    addVideo(file: File, isNews: boolean): void {
         if (!["video/mp4", "video/quicktime", "video/webm", "video/x-msvideo", "video/mpeg", "video/x-matroska"].includes(file.type)) {
             this.notificationService.info("Ungültige Datei", "Bitte wähle eine Videodatei aus, um diese Funktion zu nutzen.");
             return;
@@ -2305,49 +2073,29 @@ export class DashboardComponent implements OnInit {
 
         this.getCurrentImageStorage().push({ file, url: fileUrl });
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            const element = this.editService.addVideo(fileUrl, file.type);
+        const element = this.editService.addVideo(fileUrl, file.type);
 
-            return {
-                ...siteOrBlog,
-                data: [element, ...siteOrBlog.data],
-            };
-        });
+        this.addNewElement(element, isNews);
     }
 
-    addTable(table: CustomTableElement): void {
+    addTable(table: CustomTableElement, isNews: boolean): void {
         const { headers, rows, source } = table;
 
         const element = this.editService.addTable(headers, rows, source);
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            return {
-                ...siteOrBlog,
-                data: [element, ...siteOrBlog.data],
-            };
-        });
+        this.addNewElement(element, isNews);
     }
 
-    addMultipleButtons(buttons: CustomMultipleButtonsElement["buttons"]): void {
+    addMultipleButtons(buttons: CustomMultipleButtonsElement["buttons"], isNews: boolean): void {
         const element = this.editService.addMultipleButtons(buttons);
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            return {
-                ...siteOrBlog,
-                data: [element, ...siteOrBlog.data],
-            };
-        });
+        this.addNewElement(element, isNews);
     }
 
-    addMultipleLists(lists: CustomMultipleListsElement["lists"]): void {
+    addMultipleLists(lists: CustomMultipleListsElement["lists"], isNews: boolean): void {
         const element = this.editService.addMultipleLists(lists);
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            return {
-                ...siteOrBlog,
-                data: [element, ...siteOrBlog.data],
-            };
-        });
+        this.addNewElement(element, isNews);
     }
 
     /*
@@ -2356,21 +2104,30 @@ export class DashboardComponent implements OnInit {
      * ===============================================================
      */
 
-    editGeneralTitle(content: string): void {
+    editGeneralTitle(content: string, isNews: boolean): void {
         if (!content) {
             this.notificationService.info("Leere Eingabe", "Der Seitentitel wurde nicht aktualisiert, da kein Inhalt eingegeben wurde.");
             return;
         }
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            return {
-                ...siteOrBlog,
-                metadata: {
-                    ...siteOrBlog.metadata,
+        if (isNews) {
+            this.getCurrentNewsEditSignal().update((news: News): News => {
+                return {
+                    ...news,
                     title: content,
-                },
-            };
-        });
+                };
+            });
+        } else {
+            this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
+                return {
+                    ...siteOrBlog,
+                    metadata: {
+                        ...siteOrBlog.metadata,
+                        title: content,
+                    },
+                };
+            });
+        }
     }
 
     editGeneralSubtitle(content: string): void {
@@ -2419,7 +2176,7 @@ export class DashboardComponent implements OnInit {
         });
     }
 
-    editTitle(content: string): void {
+    editTitle(content: string, isNews: boolean): void {
         if (!content) {
             this.notificationService.info("Leere Eingabe", "Der Titel wurde nicht aktualisiert, da kein Inhalt eingegeben wurde. Wenn du das Element löschen möchtest, benutze bitte die Lösch-Funktion.");
             return;
@@ -2427,38 +2184,10 @@ export class DashboardComponent implements OnInit {
 
         const element = this.editService.addTitle(content);
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            siteOrBlog.data[this.currentIndexToEdit()] = element;
-
-            return {
-                ...siteOrBlog,
-                data: [...siteOrBlog.data],
-            };
-        });
+        this.replaceElement(element, this.currentIndexToEdit(), isNews);
     }
 
-    editNewsTitle(content: string): void {
-        if (!content) {
-            this.notificationService.info("Leere Eingabe", "Der Titel wurde nicht aktualisiert, da kein Inhalt eingegeben wurde. Wenn du das Element löschen möchtest, benutze bitte die Lösch-Funktion.");
-            return;
-        }
-
-        const element = this.editService.addTitle(content);
-
-        this.getCurrentNewsEditSignal().update((news: News): News => {
-            news.data.content[this.currentIndexToEdit()] = element;
-
-            return {
-                ...news,
-                data: {
-                    ...news.data,
-                    content: [...news.data.content],
-                },
-            };
-        });
-    }
-
-    editSubtitle(content: string): void {
+    editSubtitle(content: string, isNews: boolean): void {
         if (!content) {
             this.notificationService.info("Leere Eingabe", "Der Untertitel wurde nicht aktualisiert, da kein Inhalt eingegeben wurde. Wenn du das Element löschen möchtest, benutze bitte die Lösch-Funktion.");
             return;
@@ -2466,38 +2195,10 @@ export class DashboardComponent implements OnInit {
 
         const element = this.editService.addSubtitle(content);
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            siteOrBlog.data[this.currentIndexToEdit()] = element;
-
-            return {
-                ...siteOrBlog,
-                data: [...siteOrBlog.data],
-            };
-        });
+        this.replaceElement(element, this.currentIndexToEdit(), isNews);
     }
 
-    editNewsSubtitle(content: string): void {
-        if (!content) {
-            this.notificationService.info("Leere Eingabe", "Der Untertitel wurde nicht aktualisiert, da kein Inhalt eingegeben wurde. Wenn du das Element löschen möchtest, benutze bitte die Lösch-Funktion.");
-            return;
-        }
-
-        const element = this.editService.addSubtitle(content);
-
-        this.getCurrentNewsEditSignal().update((news: News): News => {
-            news.data.content[this.currentIndexToEdit()] = element;
-
-            return {
-                ...news,
-                data: {
-                    ...news.data,
-                    content: [...news.data.content],
-                },
-            };
-        });
-    }
-
-    editParagraph(content: string): void {
+    editParagraph(content: string, isNews: boolean): void {
         if (!content) {
             this.notificationService.info("Leere Eingabe", "Der Text wurde nicht aktualisiert, da kein Inhalt eingegeben wurde. Wenn du das Element löschen möchtest, benutze bitte die Lösch-Funktion.");
             return;
@@ -2505,38 +2206,10 @@ export class DashboardComponent implements OnInit {
 
         const element = this.editService.addParagraph(content);
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            siteOrBlog.data[this.currentIndexToEdit()] = element;
-
-            return {
-                ...siteOrBlog,
-                data: [...siteOrBlog.data],
-            };
-        });
+        this.replaceElement(element, this.currentIndexToEdit(), isNews);
     }
 
-    editNewsParagraph(content: string): void {
-        if (!content) {
-            this.notificationService.info("Leere Eingabe", "Der Text wurde nicht aktualisiert, da kein Inhalt eingegeben wurde. Wenn du das Element löschen möchtest, benutze bitte die Lösch-Funktion.");
-            return;
-        }
-
-        const element = this.editService.addParagraph(content);
-
-        this.getCurrentNewsEditSignal().update((news: News): News => {
-            news.data.content[this.currentIndexToEdit()] = element;
-
-            return {
-                ...news,
-                data: {
-                    ...news.data,
-                    content: [...news.data.content],
-                },
-            };
-        });
-    }
-
-    editImage(file: { file: File; url: string }): void {
+    editImage(file: { file: File; url: string }, isNews: boolean): void {
         if (!file.url.startsWith("blob:")) {
             this.notificationService.info("Keine Veränderung", "Das Bild wurde nicht aktualisiert, da kein neues Bild ausgewählt wurde.");
 
@@ -2547,71 +2220,88 @@ export class DashboardComponent implements OnInit {
 
         const element = this.editService.addImage(file.url, file.file.name);
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            siteOrBlog.data[this.currentIndexToEdit()] = element;
-
-            return {
-                ...siteOrBlog,
-                data: [...siteOrBlog.data],
-            };
-        });
+        this.replaceElement(element, this.currentIndexToEdit(), isNews);
     }
 
-    editImageWithTextPart1(content: string): void {
+    editImageWithTextPart1(content: string, isNews: boolean): void {
         if (!content) {
             this.notificationService.info("Leere Eingabe", "Der Text wurde nicht aktualisiert, da kein Inhalt eingegeben wurde. Wenn du das Element löschen möchtest, benutze bitte die Lösch-Funktion.");
             return;
         }
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            (siteOrBlog.data[this.currentIndexToEdit()] as CustomImageWithTextElement).content = content;
+        if (isNews) {
+            this.getCurrentNewsEditSignal().update((news: News): News => {
+                (news.content[this.currentIndexToEdit()] as CustomImageWithTextElement).content = content;
 
-            return {
-                ...siteOrBlog,
-                data: [...siteOrBlog.data],
-            };
-        });
-
-        this.currentActionToPerform.set("editImageWithText");
-
-        this.imageEditInputOpen.set(true);
-    }
-
-    async editImageWithTextPart2(file: { file: File; url: string }): Promise<void> {
-        if (!file.url.startsWith("blob:")) {
-            const shouldImageBePlacedRight = await this.awaitConfirmation("Seite wählen", "Möchtest du das Bild links oder rechts platzieren?", "Rechts", "Links", true);
-
+                return {
+                    ...news,
+                    content: [...news.content],
+                };
+            });
+        } else {
             this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-                (siteOrBlog.data[this.currentIndexToEdit()] as CustomImageWithTextElement).sideOfImage = shouldImageBePlacedRight ? "right" : "left";
+                (siteOrBlog.data[this.currentIndexToEdit()] as CustomImageWithTextElement).content = content;
 
                 return {
                     ...siteOrBlog,
                     data: [...siteOrBlog.data],
                 };
             });
-
-            this.notificationService.info("Teilweise Veränderung", "Nur der Text wurde aktualisiert. Das Bild nicht, da kein Neues ausgewählt wurde.");
-
-            return;
         }
 
-        this.getCurrentImageStorage().push(file);
+        this.currentActionToPerform.set("editImageWithText");
+
+        this.imageEditInputOpen.set(true);
+
+        this.editIsNews.set(isNews);
+    }
+
+    async editImageWithTextPart2(file: { file: File; url: string }, isNews: boolean): Promise<void> {
+        const isNewImage = file.url.startsWith("blob:");
+        const index = this.currentIndexToEdit();
 
         const shouldImageBePlacedRight = await this.awaitConfirmation("Seite wählen", "Möchtest du das Bild links oder rechts platzieren?", "Rechts", "Links", true);
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            (siteOrBlog.data[this.currentIndexToEdit()] as CustomImageWithTextElement).imageUrl = file.url;
-            (siteOrBlog.data[this.currentIndexToEdit()] as CustomImageWithTextElement).imageAlt = file.file.name;
-            (siteOrBlog.data[this.currentIndexToEdit()] as CustomImageWithTextElement).sideOfImage = shouldImageBePlacedRight ? "right" : "left";
+        if (isNewImage) {
+            this.getCurrentImageStorage().push(file);
+        }
 
-            return {
-                ...siteOrBlog,
-                data: [...siteOrBlog.data],
-            };
-        });
+        if (isNews) {
+            this.getCurrentNewsEditSignal().update((news: News): News => {
+                (news.content[index] as CustomImageWithTextElement).sideOfImage = shouldImageBePlacedRight ? "right" : "left";
+
+                if (isNewImage) {
+                    (news.content[index] as CustomImageWithTextElement).imageUrl = file.url;
+                    (news.content[index] as CustomImageWithTextElement).imageAlt = file.file.name;
+                }
+
+                return {
+                    ...news,
+                    content: [...news.content],
+                };
+            });
+        } else {
+            this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
+                (siteOrBlog.data[index] as CustomImageWithTextElement).sideOfImage = shouldImageBePlacedRight ? "right" : "left";
+
+                if (isNewImage) {
+                    (siteOrBlog.data[index] as CustomImageWithTextElement).imageUrl = file.url;
+                    (siteOrBlog.data[index] as CustomImageWithTextElement).imageAlt = file.file.name;
+                }
+
+                return {
+                    ...siteOrBlog,
+                    data: [...siteOrBlog.data],
+                };
+            });
+        }
+
+        if (!isNewImage) {
+            this.notificationService.info("Teilweise Veränderung", "Nur der Text wurde aktualisiert. Das Bild nicht, da kein Neues ausgewählt wurde.");
+        }
     }
 
-    editSourcePart1(content: string): void {
+    editSourcePart1(content: string, isNews: boolean): void {
         // Add the content to a cache variable and open the image input popup
 
         if (!content) {
@@ -2619,14 +2309,25 @@ export class DashboardComponent implements OnInit {
             return;
         }
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            (siteOrBlog.data[this.currentIndexToEdit()] as CustomSourceElement).content = content;
+        if (isNews) {
+            this.getCurrentNewsEditSignal().update((news: News): News => {
+                (news.content[this.currentIndexToEdit()] as CustomSourceElement).content = content;
 
-            return {
-                ...siteOrBlog,
-                data: [...siteOrBlog.data],
-            };
-        });
+                return {
+                    ...news,
+                    content: [...news.content],
+                };
+            });
+        } else {
+            this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
+                (siteOrBlog.data[this.currentIndexToEdit()] as CustomSourceElement).content = content;
+
+                return {
+                    ...siteOrBlog,
+                    data: [...siteOrBlog.data],
+                };
+            });
+        }
 
         this.currentActionToPerform.set("editSourcePart2");
 
@@ -2636,26 +2337,40 @@ export class DashboardComponent implements OnInit {
         this.titleEditInputDescription.set("Bitte bearbeite die URL deiner Quelle nach Bedarf.");
         this.titleEditInputLabel.set("Quellen-URL:");
         this.titleEditInputPlaceholder.set("Quellen-URL eingeben");
-        this.titleEditInputValue.set((this.getCurrentEditSignal()().data[this.currentIndexToEdit()] as CustomSourceElement).sourceUrl ?? "");
+
+        this.editIsNews.set(isNews);
+
+        this.titleEditInputValue.set(((isNews ? this.getCurrentEditSignal()().data : this.getCurrentNewsEditSignal()().content)[this.currentIndexToEdit()] as CustomSourceElement).sourceUrl ?? "");
     }
 
-    editSourcePart2(content: string): void {
+    editSourcePart2(content: string, isNews: boolean): void {
         if (!content) {
             this.notificationService.info("Leere Eingabe", "Die Quellen-URL wurde nicht aktualisiert, da ein kein Inhalt eingegeben wurde. Wenn du das Element löschen möchtest, benutze bitte die Lösch-Funktion.");
             return;
         }
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            (siteOrBlog.data[this.currentIndexToEdit()] as CustomSourceElement).sourceUrl = content;
+        if (isNews) {
+            this.getCurrentNewsEditSignal().update((news: News): News => {
+                (news.content[this.currentIndexToEdit()] as CustomSourceElement).sourceUrl = content;
 
-            return {
-                ...siteOrBlog,
-                data: [...siteOrBlog.data],
-            };
-        });
+                return {
+                    ...news,
+                    content: [...news.content],
+                };
+            });
+        } else {
+            this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
+                (siteOrBlog.data[this.currentIndexToEdit()] as CustomSourceElement).sourceUrl = content;
+
+                return {
+                    ...siteOrBlog,
+                    data: [...siteOrBlog.data],
+                };
+            });
+        }
     }
 
-    editMultipleImages(files: { file: File; url: string }[]): void {
+    editMultipleImages(files: { file: File; url: string }[], isNews: boolean): void {
         if (files.length === 0) {
             this.notificationService.info("Keine Bilder ausgewählt", "Die Bilder wurden nicht aktualisiert, da keine neuen Bilder ausgewählt wurden. Wenn du die Bilder löschen möchtest, benutze bitte die Lösch-Funktion.");
             return;
@@ -2676,51 +2391,10 @@ export class DashboardComponent implements OnInit {
 
         const element = this.editService.addMultipleImages(images);
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            siteOrBlog.data[this.currentIndexToEdit()] = element;
-
-            return {
-                ...siteOrBlog,
-                data: [...siteOrBlog.data],
-            };
-        });
+        this.replaceElement(element, this.currentIndexToEdit(), isNews);
     }
 
-    editNewsMultipleImages(files: { file: File; url: string }[]): void {
-        if (files.length === 0) {
-            this.notificationService.info("Keine Bilder ausgewählt", "Bitte wähle mindestens ein Bild aus, um diese Funktion zu nutzen.");
-            return;
-        }
-
-        const images: { imageUrl: string; imageAlt: string }[] = [];
-
-        for (const file of files) {
-            if (file.url.startsWith("blob:")) {
-                this.getCurrentImageStorage().push(file);
-            }
-
-            images.push({
-                imageUrl: file.url,
-                imageAlt: file.file?.name ?? "Keine Bezeichnung",
-            });
-        }
-
-        const element = this.editService.addMultipleImages(images);
-
-        this.getCurrentNewsEditSignal().update((news: News): News => {
-            news.data.content[this.currentIndexToEdit()] = element;
-
-            return {
-                ...news,
-                data: {
-                    ...news.data,
-                    content: [...news.data.content],
-                },
-            };
-        });
-    }
-
-    editPdfViewer(file: File): void {
+    editPdfViewer(file: File, isNews: boolean): void {
         if (file.type !== "application/pdf") {
             this.notificationService.info("Ungültige Datei", "Bitte wähle eine PDF-Datei aus, um diese Funktion zu nutzen.");
             return;
@@ -2730,19 +2404,12 @@ export class DashboardComponent implements OnInit {
 
         this.getCurrentImageStorage().push({ file, url: fileUrl });
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            const element = this.editService.addPdfViewer(fileUrl);
+        const element = this.editService.addPdfViewer(fileUrl);
 
-            siteOrBlog.data[this.currentIndexToEdit()] = element;
-
-            return {
-                ...siteOrBlog,
-                data: [...siteOrBlog.data],
-            };
-        });
+        this.replaceElement(element, this.currentIndexToEdit(), isNews);
     }
 
-    editVideo(file: File | null): void {
+    editVideo(file: File | null, isNews: boolean): void {
         if (file === null) {
             this.notificationService.error("Deine Datei ausgewählt:", "Bitte wähle eine Videodatei aus, um diese Funktion zu nutzen.");
             return;
@@ -2757,56 +2424,28 @@ export class DashboardComponent implements OnInit {
 
         this.getCurrentImageStorage().push({ file, url: fileUrl });
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            const element = this.editService.addVideo(fileUrl, file.type);
+        const element = this.editService.addVideo(fileUrl, file.type);
 
-            siteOrBlog.data[this.currentIndexToEdit()] = element;
-
-            return {
-                ...siteOrBlog,
-                data: [...siteOrBlog.data],
-            };
-        });
+        this.replaceElement(element, this.currentIndexToEdit(), isNews);
     }
 
-    editTable(table: CustomTableElement): void {
+    editTable(table: CustomTableElement, isNews: boolean): void {
         const { headers, rows, source } = table;
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            const element = this.editService.addTable(headers, rows, source);
+        const element = this.editService.addTable(headers, rows, source);
 
-            siteOrBlog.data[this.currentIndexToEdit()] = element;
-
-            return {
-                ...siteOrBlog,
-                data: [...siteOrBlog.data],
-            };
-        });
+        this.replaceElement(element, this.currentIndexToEdit(), isNews);
     }
 
-    editMultipleButtons(buttons: CustomMultipleButtonsElement["buttons"]): void {
+    editMultipleButtons(buttons: CustomMultipleButtonsElement["buttons"], isNews: boolean): void {
         const element = this.editService.addMultipleButtons(buttons);
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            siteOrBlog.data[this.currentIndexToEdit()] = element;
-
-            return {
-                ...siteOrBlog,
-                data: [...siteOrBlog.data],
-            };
-        });
+        this.replaceElement(element, this.currentIndexToEdit(), isNews);
     }
 
-    editMultipleLists(lists: CustomMultipleListsElement["lists"]): void {
+    editMultipleLists(lists: CustomMultipleListsElement["lists"], isNews: boolean): void {
         const element = this.editService.addMultipleLists(lists);
 
-        this.getCurrentEditSignal().update((siteOrBlog: StaticSite | BlogContent): StaticSite | BlogContent => {
-            siteOrBlog.data[this.currentIndexToEdit()] = element;
-
-            return {
-                ...siteOrBlog,
-                data: [...siteOrBlog.data],
-            };
-        });
+        this.replaceElement(element, this.currentIndexToEdit(), isNews);
     }
 }

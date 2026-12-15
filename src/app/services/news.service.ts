@@ -33,12 +33,13 @@ export class NewsService {
         return request;
     }
 
-    createNews(newsContent: NewsContent, images: { url: string; file: File }[], sendNewsletter: boolean): Observable<ApiEndpointResponse> {
+    createNews(title: string, content: NewsContent, images: { url: string; file: File }[], sendNewsletter: boolean): Observable<ApiEndpointResponse> {
         const formData = new FormData();
 
         const imageNames = images.map((image) => image.url);
 
-        formData.append("newsContent", JSON.stringify(newsContent));
+        formData.append("title", title);
+        formData.append("newsContent", JSON.stringify(content));
         formData.append("imageNames", JSON.stringify(imageNames));
         formData.append("sendNewsletter", sendNewsletter ? "true" : "false");
 
@@ -51,13 +52,14 @@ export class NewsService {
         return request;
     }
 
-    updateNews(newsId: number, newsContent: NewsContent, images: { url: string; file: File }[], sendNewsletter: boolean): Observable<ApiEndpointResponse> {
+    updateNews(newsId: number, title: string, content: NewsContent, images: { url: string; file: File }[], sendNewsletter: boolean): Observable<ApiEndpointResponse> {
         const formData = new FormData();
 
         const imageNames = images.map((image) => image.url);
 
         formData.append("newsId", newsId.toString());
-        formData.append("newsContent", JSON.stringify(newsContent));
+        formData.append("title", title);
+        formData.append("newsContent", JSON.stringify(content));
         formData.append("imageNames", JSON.stringify(imageNames));
         formData.append("sendNewsletter", sendNewsletter ? "true" : "false");
 

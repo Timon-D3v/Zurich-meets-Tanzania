@@ -4,8 +4,8 @@ import { ApiEndpointResponse, GetAllNewsApiEndpointResponse, News, NewsContent }
 import { PUBLIC_CONFIG } from "../publicConfig";
 import multerInstance from "../shared/instance.multer";
 import { delivApiUpload } from "delivapi-client";
-import { CONFIG } from "../config";
 import { sendNewsletterForNews } from "../shared/newsletter.email";
+import { uploadCustomElements } from "../shared/files.utils";
 
 // Router Serves under /api/secured/admin/news
 const router = Router();
@@ -48,6 +48,7 @@ router.get("/getAllNews", async (req: Request, res: Response): Promise<void> => 
 
 router.post("/createNews", multerInstance.array("images"), async (req: Request, res: Response): Promise<void> => {
     try {
+        const title = req.body.title;
         const newsContent = JSON.parse(req.body.newsContent);
         const imageNames = JSON.parse(req.body.imageNames);
         const sendNewsletter = req.body.sendNewsletter;
@@ -55,6 +56,10 @@ router.post("/createNews", multerInstance.array("images"), async (req: Request, 
 
         if (!["true", "false"].includes(sendNewsletter)) {
             throw new Error(`SendNewsletter value is not valid.`);
+        }
+
+        if (typeof title !== "string") {
+            throw new Error("Title value is not valid.");
         }
 
         if (typeof newsContent !== "object" || newsContent === null) {
@@ -76,22 +81,8 @@ router.post("/createNews", multerInstance.array("images"), async (req: Request, 
             throw new Error("Image list is not valid.");
         }
 
-        if (typeof newsContent.type !== "string" || !["image", "pdf", "multipleImages"].includes(newsContent.type)) {
-            throw new Error("News type is not valid.");
-        }
-
-        if (!Array.isArray(newsContent.content)) {
+        if (!Array.isArray(newsContent)) {
             throw new Error("News content is not valid");
-        }
-
-        const news = newsContent as NewsContent;
-
-        if (news.type === "image" && (typeof news.imageUrl !== "string" || typeof news.imageAlt !== "string" || !["left", "center", "right"].includes(news.imagePosition))) {
-            throw new Error("News image metadata is not valid.");
-        }
-
-        if (news.type === "pdf" && typeof news.pdfUrl !== "string") {
-            throw new Error("News PDF metadata is not valid.");
         }
 
         const allowedMimeTypes = [
@@ -133,86 +124,10 @@ router.post("/createNews", multerInstance.array("images"), async (req: Request, 
 
         // Upload images
 
-        let failedUploads = 0;
-
-        if (news.type === "image" && imageNames.includes(news.imageUrl)) {
-            try {
-                const fileIndex = imageNames.indexOf(news.imageUrl);
-
-                const file = files[fileIndex];
-
-                const response = await delivApiUpload(file.buffer);
-
-                if (response.error) {
-                    // Don't abort, just set fallback image
-                    throw new Error(response.message);
-                }
-
-                news.imageUrl = response.url;
-            } catch (error) {
-                console.error("Error uploading image:", (error as Error).message);
-
-                failedUploads++;
-
-                news.imageUrl = PUBLIC_CONFIG.FALLBACK_IMAGE_URL;
-            }
-        }
-
-        if (news.type === "pdf" && imageNames.includes(news.pdfUrl)) {
-            try {
-                const fileIndex = imageNames.indexOf(news.pdfUrl);
-
-                const file = files[fileIndex];
-
-                const response = await delivApiUpload(file.buffer);
-
-                if (response.error) {
-                    // Don't abort, just set fallback image
-                    throw new Error(response.message);
-                }
-
-                news.pdfUrl = response.url;
-            } catch (error) {
-                console.error("Error uploading pdf:", (error as Error).message);
-
-                failedUploads++;
-
-                // This is a image url, but we can still use it since we show the pdf in an iframe and the iframe can also display images
-                news.pdfUrl = PUBLIC_CONFIG.FALLBACK_IMAGE_URL;
-            }
-        }
-
-        for (const element of news.content) {
-            if (element.type === "multipleImages") {
-                for (const image of element.images) {
-                    if (imageNames.includes(image.imageUrl)) {
-                        try {
-                            const fileIndex = imageNames.indexOf(image.imageUrl);
-
-                            const file = files[fileIndex];
-
-                            const response = await delivApiUpload(file.buffer);
-
-                            if (response.error) {
-                                // Don't abort, just set fallback image
-                                throw new Error(response.message);
-                            }
-
-                            image.imageUrl = response.url;
-                        } catch (error) {
-                            console.error("Error uploading image:", (error as Error).message);
-
-                            failedUploads++;
-
-                            image.imageUrl = PUBLIC_CONFIG.FALLBACK_IMAGE_URL;
-                        }
-                    }
-                }
-            }
-        }
+        const failedUploads = await uploadCustomElements(newsContent as NewsContent, files, imageNames);
 
         // All images uploaded (or failed), now save the blog structure
-        const result = await createNews(news);
+        const result = await createNews(title, newsContent as NewsContent);
 
         if (result.error !== null) {
             throw new Error(result.error);
@@ -220,7 +135,7 @@ router.post("/createNews", multerInstance.array("images"), async (req: Request, 
 
         // News are created successfully, news send the newsletter if the user wanted to
         if (sendNewsletter === "true") {
-            const newsletterResult = await sendNewsletterForNews(news);
+            const newsletterResult = await sendNewsletterForNews(title, newsContent as NewsContent);
 
             if (!newsletterResult) {
                 throw new Error("News wurden erstellt, aber der Newsletter konnte nicht versendet werden. Bitte versuche es später erneut.");
@@ -263,6 +178,7 @@ router.post("/createNews", multerInstance.array("images"), async (req: Request, 
 router.post("/updateNews", multerInstance.array("images"), async (req: Request, res: Response): Promise<void> => {
     try {
         const newsId = req.body.newsId;
+        const title = req.body.title;
         const newsContent = JSON.parse(req.body.newsContent);
         const imageNames = JSON.parse(req.body.imageNames);
         const sendNewsletter = req.body.sendNewsletter;
@@ -274,6 +190,10 @@ router.post("/updateNews", multerInstance.array("images"), async (req: Request, 
 
         if (!["true", "false"].includes(sendNewsletter)) {
             throw new Error(`SendNewsletter value is not valid.`);
+        }
+
+        if (typeof title !== "string") {
+            throw new Error("Title value is not valid.");
         }
 
         if (typeof newsContent !== "object" || newsContent === null) {
@@ -295,22 +215,8 @@ router.post("/updateNews", multerInstance.array("images"), async (req: Request, 
             throw new Error("Image list is not valid.");
         }
 
-        if (typeof newsContent.type !== "string" || !["image", "pdf", "multipleImages"].includes(newsContent.type)) {
-            throw new Error("News type is not valid.");
-        }
-
-        if (!Array.isArray(newsContent.content)) {
+        if (!Array.isArray(newsContent)) {
             throw new Error("News content is not valid");
-        }
-
-        const news = newsContent as NewsContent;
-
-        if (news.type === "image" && (typeof news.imageUrl !== "string" || typeof news.imageAlt !== "string" || !["left", "center", "right"].includes(news.imagePosition))) {
-            throw new Error("News image metadata is not valid.");
-        }
-
-        if (news.type === "pdf" && typeof news.pdfUrl !== "string") {
-            throw new Error("News PDF metadata is not valid.");
         }
 
         const allowedMimeTypes = [
@@ -353,86 +259,10 @@ router.post("/updateNews", multerInstance.array("images"), async (req: Request, 
 
         // Upload images
 
-        let failedUploads = 0;
-
-        if (news.type === "image" && imageNames.includes(news.imageUrl)) {
-            try {
-                const fileIndex = imageNames.indexOf(news.imageUrl);
-
-                const file = files[fileIndex];
-
-                const response = await delivApiUpload(file.buffer);
-
-                if (response.error) {
-                    // Don't abort, just set fallback image
-                    throw new Error(response.message);
-                }
-
-                news.imageUrl = response.url;
-            } catch (error) {
-                console.error("Error uploading image:", (error as Error).message);
-
-                failedUploads++;
-
-                news.imageUrl = PUBLIC_CONFIG.FALLBACK_IMAGE_URL;
-            }
-        }
-
-        if (news.type === "pdf" && imageNames.includes(news.pdfUrl)) {
-            try {
-                const fileIndex = imageNames.indexOf(news.pdfUrl);
-
-                const file = files[fileIndex];
-
-                const response = await delivApiUpload(file.buffer);
-
-                if (response.error) {
-                    // Don't abort, just set fallback image
-                    throw new Error(response.message);
-                }
-
-                news.pdfUrl = response.url;
-            } catch (error) {
-                console.error("Error uploading pdf:", (error as Error).message);
-
-                failedUploads++;
-
-                // This is a image url, but we can still use it since we show the pdf in an iframe and the iframe can also display images
-                news.pdfUrl = PUBLIC_CONFIG.FALLBACK_IMAGE_URL;
-            }
-        }
-
-        for (const element of news.content) {
-            if (element.type === "multipleImages") {
-                for (const image of element.images) {
-                    if (imageNames.includes(image.imageUrl)) {
-                        try {
-                            const fileIndex = imageNames.indexOf(image.imageUrl);
-
-                            const file = files[fileIndex];
-
-                            const response = await delivApiUpload(file.buffer);
-
-                            if (response.error) {
-                                // Don't abort, just set fallback image
-                                throw new Error(response.message);
-                            }
-
-                            image.imageUrl = response.url;
-                        } catch (error) {
-                            console.error("Error uploading image:", (error as Error).message);
-
-                            failedUploads++;
-
-                            image.imageUrl = PUBLIC_CONFIG.FALLBACK_IMAGE_URL;
-                        }
-                    }
-                }
-            }
-        }
+        const failedUploads = await uploadCustomElements(newsContent as NewsContent, files, imageNames);
 
         // All images uploaded (or failed), now save the blog structure
-        const result = await updateNews(Number(newsId), news);
+        const result = await updateNews(Number(newsId), title, newsContent as NewsContent);
 
         if (result.error !== null) {
             throw new Error(result.error);
@@ -440,7 +270,7 @@ router.post("/updateNews", multerInstance.array("images"), async (req: Request, 
 
         // News are created successfully, news send the newsletter if the user wanted to
         if (sendNewsletter === "true") {
-            const newsletterResult = await sendNewsletterForNews(news);
+            const newsletterResult = await sendNewsletterForNews(title, newsContent as NewsContent);
 
             if (!newsletterResult) {
                 throw new Error("News wurden aktualisiert, aber der Newsletter konnte nicht versendet werden. Bitte versuche es später erneut.");

@@ -126,6 +126,7 @@ export const PUBLIC_CONFIG: PublicConfig = {
         LOADING: (imageUrl: string): News => {
             return {
                 id: -1,
+                title: "Laden...",
                 date: new Date().toLocaleDateString("de-CH", {
                     weekday: "short",
                     day: "numeric",
@@ -134,18 +135,13 @@ export const PUBLIC_CONFIG: PublicConfig = {
                     hour: "numeric",
                     minute: "2-digit",
                 }),
-                data: {
-                    type: "image",
-                    imageUrl: imageUrl,
-                    imageAlt: "Laden...",
-                    imagePosition: "center",
-                    content: [],
-                },
+                content: [],
             };
         },
         ERROR: (imageUrl: string, message: string): News => {
             return {
                 id: -2,
+                title: "Fehler",
                 date: new Date().toLocaleDateString("de-CH", {
                     weekday: "short",
                     day: "numeric",
@@ -154,22 +150,16 @@ export const PUBLIC_CONFIG: PublicConfig = {
                     hour: "numeric",
                     minute: "2-digit",
                 }),
-                data: {
-                    type: "image",
-                    imageUrl: imageUrl,
-                    imageAlt: "Fehler",
-                    imagePosition: "center",
-                    content: [
-                        {
-                            type: "title",
-                            content: "Fehler beim Laden der News",
-                        },
-                        {
-                            type: "paragraph",
-                            content: `Beim Laden der News ist ein Fehler aufgetreten: ${message}\nBitte versuchen Sie es später erneut oder kontaktieren Sie den Administrator.`,
-                        },
-                    ],
-                },
+                content: [
+                    {
+                        type: "title",
+                        content: "Fehler beim Laden der News",
+                    },
+                    {
+                        type: "paragraph",
+                        content: `Beim Laden der News ist ein Fehler aufgetreten: ${message}\nBitte versuchen Sie es später erneut oder kontaktieren Sie den Administrator.`,
+                    },
+                ],
             };
         },
     },

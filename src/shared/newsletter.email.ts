@@ -107,7 +107,7 @@ export async function sendNewsletterSignOutConfirmation(email: string, code: str
  * @param {NewsContent} newsContent - An object containing the complete newsletter content array with elements of type "title", "subtitle", and "paragraph" holding body markdown text.
  * @returns {Promise<boolean>} Returns `true` if the newsletter distribution process completed, logging errors for any failed recipients. Logs console output on failures or errors during database queries. Throws no explicit errors.
  */
-export async function sendNewsletterForNews(newsContent: NewsContent): Promise<boolean> {
+export async function sendNewsletterForNews(title: string, content: NewsContent): Promise<boolean> {
     const recipientsResult = await getAllNewsletterUsers();
 
     if (recipientsResult.error !== null) {
@@ -118,10 +118,10 @@ export async function sendNewsletterForNews(newsContent: NewsContent): Promise<b
 
     const recipients = recipientsResult.data as NewsletterUser[];
 
-    let previewText = "";
-    let previewHtml = "";
+    let previewText = title + ":";
+    let previewHtml = `<u><b>${title}</b></u><br><br>`;
 
-    for (const element of newsContent.content) {
+    for (const element of content) {
         if (element.type === "title") {
             previewText += element.content + "\n\n";
             previewHtml += `<u><b>${element.content}</b></u><br><br>`;
