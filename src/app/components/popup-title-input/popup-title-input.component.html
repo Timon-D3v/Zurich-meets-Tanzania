@@ -5,7 +5,7 @@
         <p>{{ description() }}</p>
 
         <label for="title">{{ label() }}</label>
-        <input type="text" id="title" [placeholder]="placeholder()" formControlName="titleControl" />
+        <textarea id="title" [placeholder]="placeholder()" formControlName="titleControl"></textarea>
 
         <button type="submit" class="submit">{{ submitButtonText() }}</button>
 

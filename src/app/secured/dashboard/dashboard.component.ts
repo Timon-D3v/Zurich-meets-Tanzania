@@ -83,6 +83,7 @@ import { TeamEditTeamComponent } from "../components/team-edit-team/team-edit-te
 import { TeamEditMembersComponent } from "../components/team-edit-members/team-edit-members.component";
 import { BlogDeleteBlogComponent } from "../components/blog-delete-blog/blog-delete-blog.component";
 import { NewsDeleteNewsComponent } from "../components/news-delete-news/news-delete-news.component";
+import { CalendarEditEventComponent } from "../components/calendar-edit-event/calendar-edit-event.component";
 
 @Component({
     selector: "app-dashboard",
@@ -136,6 +137,7 @@ import { NewsDeleteNewsComponent } from "../components/news-delete-news/news-del
         PopupMultipleListsInputComponent,
         AdminEditBoardComponent,
         NewsDeleteNewsComponent,
+        CalendarEditEventComponent,
     ],
     templateUrl: "./dashboard.component.html",
     styleUrl: "./dashboard.component.scss",
@@ -733,16 +735,6 @@ export class DashboardComponent implements OnInit {
         const activationFunction = () => {
             _this.selectNewsToEdit();
             _this.generateActivateFunction("news-edit-news", "edit-news")();
-        };
-
-        return activationFunction;
-    }
-
-    generateSelectNewsToDeleteFunction(): Function {
-        const _this = this;
-
-        const activationFunction = () => {
-            _this.generateActivateFunction("news-delete-news")();
         };
 
         return activationFunction;

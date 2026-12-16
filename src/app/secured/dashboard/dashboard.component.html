@@ -196,7 +196,7 @@
                             href: '#News-löschen',
                             label: 'News löschen',
                             clickable: true,
-                            onClick: generateSelectNewsToDeleteFunction(),
+                            onClick: generateActivateFunction('news-delete-news'),
                         },
                     ]"
                 ></app-admin-nav-element>
@@ -208,6 +208,12 @@
                             label: 'Event erstellen',
                             clickable: true,
                             onClick: generateActivateFunction('calendar-create-event'),
+                        },
+                        {
+                            href: '#Event-bearbeiten',
+                            label: 'Event bearbeiten',
+                            clickable: true,
+                            onClick: generateActivateFunction('calendar-edit-event'),
                         },
                         {
                             href: '#Event-löschen',
@@ -701,6 +707,8 @@
             <app-news-delete-news></app-news-delete-news>
         } @else if (currentActiveSection() === "calendar-create-event") {
             <app-calendar-create-event></app-calendar-create-event>
+        } @else if (currentActiveSection() === "calendar-edit-event") {
+            <app-calendar-edit-event></app-calendar-edit-event>
         } @else if (currentActiveSection() === "calendar-remove-event") {
             <app-calendar-remove-event></app-calendar-remove-event>
         } @else if (currentActiveSection() === "team-create-team") {

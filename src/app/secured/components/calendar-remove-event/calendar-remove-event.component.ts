@@ -1,4 +1,4 @@
-import { Component, inject, PLATFORM_ID, signal, OnInit } from "@angular/core";
+import { Component, inject, signal, OnInit } from "@angular/core";
 import { NotificationService } from "../../../services/notification.service";
 import { ApiEndpointResponse, CalendarEvent, GetCalendarEventsApiEndpointResponse } from "../../../..";
 import { CalendarService } from "../../../services/calendar.service";
@@ -17,8 +17,6 @@ export class CalendarRemoveEventComponent implements OnInit {
 
     private calendarService = inject(CalendarService);
     private notificationService = inject(NotificationService);
-
-    private platformId = inject(PLATFORM_ID);
 
     ngOnInit(): void {
         this.getAllEvents();

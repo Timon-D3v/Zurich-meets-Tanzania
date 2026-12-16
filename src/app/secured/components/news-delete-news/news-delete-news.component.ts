@@ -20,8 +20,6 @@ export class NewsDeleteNewsComponent implements OnInit {
     private newsService = inject(NewsService);
     private notificationService = inject(NotificationService);
 
-    private platformId = inject(PLATFORM_ID);
-
     ngOnInit(): void {
         this.getAllNews();
     }
@@ -114,6 +112,8 @@ export class NewsDeleteNewsComponent implements OnInit {
 
             return newsName;
         };
+
+        this.newsIdMap = new Map();
 
         for (const element of news) {
             const newsName = getNewsName(element);

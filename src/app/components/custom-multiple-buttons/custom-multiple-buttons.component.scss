@@ -17,3 +17,7 @@ a {
         @include secondary-button($min-height: 50px, $padding: 0 3vw);
     }
 }
+
+::ng-deep app-news app-custom-multiple-buttons a.secondary {
+    background-color: var(--background-100) !important;
+}

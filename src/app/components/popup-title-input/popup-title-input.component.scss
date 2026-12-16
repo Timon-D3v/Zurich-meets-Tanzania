@@ -36,8 +36,10 @@ p {
 label {
     @include admin-label;
 
-    & + input {
+    & + textarea {
         padding: 0.5em 1em;
+        transition: height 0s linear;
+        resize: vertical;
     }
 }
 
