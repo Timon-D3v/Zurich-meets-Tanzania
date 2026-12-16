@@ -192,6 +192,12 @@
                             clickable: true,
                             onClick: generateSelectNewsToEditFunction(),
                         },
+                        {
+                            href: '#News-löschen',
+                            label: 'News löschen',
+                            clickable: true,
+                            onClick: generateSelectNewsToDeleteFunction(),
+                        },
                     ]"
                 ></app-admin-nav-element>
                 <app-admin-nav-element
@@ -691,6 +697,8 @@
             <app-news-edit-news [newsTitle]="'Aktuell:'" [news]="news.newNews()" (moveOutput)="handleNewsMove($event)" (editOutput)="handleEdit($event, true)" (deleteOutput)="handleNewsDelete($event)"></app-news-edit-news>
         } @else if (currentActiveSection() === "news-edit-news") {
             <app-news-edit-news [news]="news.existingNews[currentActiveNewsEdit()]()" (moveOutput)="handleNewsMove($event)" (editOutput)="handleEdit($event, true)" (deleteOutput)="handleNewsDelete($event)"></app-news-edit-news>
+        } @else if (currentActiveSection() === "news-delete-news") {
+            <app-news-delete-news></app-news-delete-news>
         } @else if (currentActiveSection() === "calendar-create-event") {
             <app-calendar-create-event></app-calendar-create-event>
         } @else if (currentActiveSection() === "calendar-remove-event") {

@@ -82,6 +82,7 @@ import { GalleryEditDetailsComponent } from "../components/gallery-edit-details/
 import { TeamEditTeamComponent } from "../components/team-edit-team/team-edit-team.component";
 import { TeamEditMembersComponent } from "../components/team-edit-members/team-edit-members.component";
 import { BlogDeleteBlogComponent } from "../components/blog-delete-blog/blog-delete-blog.component";
+import { NewsDeleteNewsComponent } from "../components/news-delete-news/news-delete-news.component";
 
 @Component({
     selector: "app-dashboard",
@@ -134,6 +135,7 @@ import { BlogDeleteBlogComponent } from "../components/blog-delete-blog/blog-del
         PopupMultipleButtonsInputComponent,
         PopupMultipleListsInputComponent,
         AdminEditBoardComponent,
+        NewsDeleteNewsComponent,
     ],
     templateUrl: "./dashboard.component.html",
     styleUrl: "./dashboard.component.scss",
@@ -512,9 +514,21 @@ export class DashboardComponent implements OnInit {
                 }
 
                 const getNewsName = (news: News, round = 0): string => {
-                    const date = new Date(news["date"]).toLocaleDateString();
+                    const date = new Date(news.date).toLocaleDateString();
 
-                    const newsName = round === 0 ? date : `${date} (${round})`;
+                    let newsName = news.title;
+
+                    if (round >= 1) {
+                        newsName += ` (${date})`;
+                    }
+
+                    if (round === 2) {
+                        newsName += ` [Id: ${news.id}]`;
+                    }
+
+                    if (round > 2) {
+                        newsName += `{${round}}`;
+                    }
 
                     if (this.allEditableNews.includes(newsName)) {
                         return getNewsName(news, round + 1);
@@ -724,13 +738,23 @@ export class DashboardComponent implements OnInit {
         return activationFunction;
     }
 
+    generateSelectNewsToDeleteFunction(): Function {
+        const _this = this;
+
+        const activationFunction = () => {
+            _this.generateActivateFunction("news-delete-news")();
+        };
+
+        return activationFunction;
+    }
+
     selectNewsToEdit(): void {
         this.selectionInputOpen.set(true);
 
         this.selectionInputTitle.set("News bearbeiten");
-        this.selectionInputDescription.set("Bitte gib das Datum der News ein, die du bearbeiten möchtest.");
-        this.selectionInputLabel.set("Datum:");
-        this.selectionInputPlaceholder.set("Datum suchen");
+        this.selectionInputDescription.set("Bitte gib den Titel der News ein, die du bearbeiten möchtest. Falls es mehrere New mit demselben Titel gibt wird ebenfalls das Datum angezeigt.");
+        this.selectionInputLabel.set("Titel:");
+        this.selectionInputPlaceholder.set("Titel suchen");
         this.selectionInputOptions.set(this.allEditableNews);
     }
 

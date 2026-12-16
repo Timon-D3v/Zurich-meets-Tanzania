@@ -1,0 +1,20 @@
+<div class="wrapper">
+    <h2>News löschen</h2>
+
+    <p>Gib den Titel der News ein, damit sie aus dem Archiv und der Startseite gelöscht wird.</p>
+
+    <button type="button" (click)="openSelection()">Entfernen</button>
+</div>
+
+@if (selectionOpen()) {
+    <app-popup-selection-input
+        title="News löschen"
+        description="Gib den Titel der News ein welche du löschen möchtest. Wenn es zwei News mit dem gleichen Titel gibt, wird ebenfalls das Datum angezeigt."
+        label="News-Titel:"
+        placeholder="News-Titel eingeben"
+        submitButtonText="Löschen"
+        [selectionOptions]="getReadableNewsNames(news())"
+        (closeOutput)="closeSelection()"
+        (resultOutput)="deleteNews($event)"
+    ></app-popup-selection-input>
+}

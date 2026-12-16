@@ -71,4 +71,10 @@ export class NewsService {
 
         return request;
     }
+
+    deleteNews(newsId: number): Observable<ApiEndpointResponse> {
+        const request = this.http.post<ApiEndpointResponse>("/api/secured/admin/news/deleteNews", { newsId });
+
+        return request;
+    }
 }

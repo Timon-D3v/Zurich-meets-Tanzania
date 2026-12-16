@@ -1,5 +1,5 @@
 import { Request, Response, Router } from "express";
-import { createNews, getAllNews, updateNews } from "../shared/news.database";
+import { createNews, deleteNews, getAllNews, updateNews } from "../shared/news.database";
 import { ApiEndpointResponse, GetAllNewsApiEndpointResponse, News, NewsContent } from "..";
 import { PUBLIC_CONFIG } from "../publicConfig";
 import multerInstance from "../shared/instance.multer";
@@ -293,6 +293,43 @@ router.post("/updateNews", multerInstance.array("images"), async (req: Request, 
                 failedUploads === 0
                     ? `Die News wurden erfolgreich aktualisiert.`
                     : `Die News wurden erfolgreich aktualisiert, jedoch konnten ${failedUploads}/${files.length} Bilder nicht hochgeladen werden und wurden durch ein Fallback-Bild ersetzt.`,
+        } as ApiEndpointResponse);
+    } catch (error) {
+        console.error(error);
+
+        if (error instanceof Error) {
+            res.json({
+                error: true,
+                message: error.message,
+            } as ApiEndpointResponse);
+
+            return;
+        }
+
+        res.status(501).json({
+            error: true,
+            message: PUBLIC_CONFIG.ERROR.INTERNAL_ERROR,
+        } as ApiEndpointResponse);
+    }
+});
+
+router.post("/deleteNews", async (req: Request, res: Response): Promise<void> => {
+    try {
+        const newsId = req.body.newsId;
+
+        if (typeof newsId !== "number" || isNaN(newsId) || newsId <= 0) {
+            throw new Error("News ID is not valid.");
+        }
+
+        const result = await deleteNews(newsId);
+
+        if (result.error !== null) {
+            throw new Error(result.error);
+        }
+
+        res.json({
+            error: false,
+            message: `Die News wurden erfolgreich gelöscht.`,
         } as ApiEndpointResponse);
     } catch (error) {
         console.error(error);

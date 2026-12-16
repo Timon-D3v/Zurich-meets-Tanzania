@@ -50,11 +50,11 @@ COMMENT = 'This table holds all the blogs.';
 CREATE TABLE IF NOT EXISTS `zmt`.`news` (
     `id` INT NOT NULL AUTO_INCREMENT,
     `date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    `title` VARCHAR(256) NOT NULL DEFAULT CURRENT_TIME,
+    `title` VARCHAR(256) NOT NULL,
     `content` JSON NOT NULL,
     PRIMARY KEY (`id`),
     UNIQUE INDEX `news_id_UNIQUE` (`id` ASC) VISIBLE,
-    UNIQUE INDEX `news_title_UNIQUE` (`title` ASC) VISIBLE,
+    UNIQUE INDEX `news_title_UNIQUE` (`title` ASC) VISIBLE
 )
 COMMENT = 'This table holds all the news.';
 
