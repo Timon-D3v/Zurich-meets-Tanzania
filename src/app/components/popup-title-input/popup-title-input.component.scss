@@ -40,6 +40,7 @@ label {
         padding: 0.5em 1em;
         transition: height 0s linear;
         resize: vertical;
+        min-height: calc(2.5em + 4px);
     }
 }
 

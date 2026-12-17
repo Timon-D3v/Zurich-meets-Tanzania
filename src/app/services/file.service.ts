@@ -88,4 +88,18 @@ export class FileService {
 
         return request;
     }
+
+    uploadFiles(files: File[], folderId: number): Observable<ApiEndpointResponse> {
+        const formData = new FormData();
+
+        formData.append("folderId", folderId.toString());
+
+        for (const file of files) {
+            formData.append("files", file);
+        }
+
+        const request = this.http.post<ApiEndpointResponse>("/api/secured/admin/files/upload", formData);
+
+        return request;
+    }
 }

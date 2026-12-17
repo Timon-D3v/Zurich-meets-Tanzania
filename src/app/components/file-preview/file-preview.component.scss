@@ -23,6 +23,10 @@
         background-color: #4ab5a340; // var(--accent-50) with 25% opacity
     }
 
+    &.browserLocalFiles {
+        background-color: var(--background-50);
+    }
+
     & > img {
         height: calc(var(--width, 200px) / 10 * 5.5);
         max-width: 100%;

@@ -1,5 +1,5 @@
 <a
-    class="{{ hideFilePreview() ? 'host-hidden' : 'wrapper' }} {{ selected() ? 'selected' : '' }}"
+    class="{{ hideFilePreview() ? 'host-hidden' : 'wrapper' }} {{ selected() ? 'selected' : '' }} {{ browserLocalFiles() ? 'browserLocalFiles' : '' }}"
     target="_blank"
     [href]="getFileUrl(file())"
     [title]="file().uuid"

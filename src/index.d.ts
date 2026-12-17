@@ -220,6 +220,7 @@ export type Notification = {
     title: string;
     message: string;
     closable: boolean;
+    displayTime: number;
 };
 
 export type EmailPasswordCombo = {

@@ -88,7 +88,7 @@ export class NotificationsWrapperComponent implements OnInit, OnDestroy {
      * @param {boolean} [closable=true] - Determines if the notification can be closed by the user.
      * @returns {void}
      */
-    show(type: NotificationTypes, title: string, message: string, closable: boolean = true): void {
+    show(type: NotificationTypes, title: string, message: string, closable: boolean = true, displayTime: number = 10000): void {
         const component = this.createComponent();
 
         if (typeof component === "undefined" || component === undefined) return console.error("Component is undefined");
@@ -100,7 +100,7 @@ export class NotificationsWrapperComponent implements OnInit, OnDestroy {
 
         const closeTimeout = setTimeout((): void => {
             this.destroyComponent(component);
-        }, 10000);
+        }, displayTime);
 
         component.instance.closeEvent.subscribe((): void => {
             clearTimeout(closeTimeout);
@@ -116,6 +116,6 @@ export class NotificationsWrapperComponent implements OnInit, OnDestroy {
      * @returns {void}
      */
     showWithObjectInput(input: Notification): void {
-        this.show(input.type, input.title, input.message, input.closable);
+        this.show(input.type, input.title, input.message, input.closable, input.displayTime);
     }
 }

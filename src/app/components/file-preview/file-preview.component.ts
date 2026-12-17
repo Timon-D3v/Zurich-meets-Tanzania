@@ -21,6 +21,7 @@ export class FilePreviewComponent {
     delivApiUser = input.required<string>();
     selectionActive = input<boolean>();
     selected = input<boolean>(false);
+    browserLocalFiles = input<boolean>(false);
 
     contextMenuOpen = signal<boolean>(false);
     contextMenuPosition = signal<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -46,16 +47,22 @@ export class FilePreviewComponent {
     private notificationService = inject(NotificationService);
 
     checkForSelection(event: MouseEvent): void {
-        if (this.selectionActive()) {
-            event.preventDefault(); // Prevent the default action of opening the file in a new tab
+        if (this.selectionActive() || this.browserLocalFiles()) {
+            // Prevent the default action of opening the file in a new tab
+            event.preventDefault();
         }
     }
 
     rightClick(event: MouseEvent): void {
         event.preventDefault();
 
+        if (this.browserLocalFiles()) {
+            console.info("Files are local, not opening context menu.");
+            return;
+        }
+
         if (this.selectionActive()) {
-            console.log("Selection active, not opening context menu.");
+            console.info("Selection active, not opening context menu.");
             return;
         }
 
@@ -94,8 +101,10 @@ export class FilePreviewComponent {
             const width = 200;
             const height = (width / 10) * 5.5;
 
-            if (this.file().mimeType === "image/svg+xml") {
-                transform = false; // Do not transform SVG files, as they are vector graphics and do not need resizing
+            if (this.file().mimeType === "image/svg+xml" || this.browserLocalFiles()) {
+                // Do not transform SVG files, as they are vector graphics and do not need resizing
+                // Also do not transform browser local files
+                transform = false;
             }
 
             return {
@@ -126,6 +135,10 @@ export class FilePreviewComponent {
     }
 
     getFileUrl(file: LocalFile): string {
+        if (this.browserLocalFiles()) {
+            return file.uuid;
+        }
+
         return `${this.delivApiUrl()}/cdn/${this.delivApiUser()}/${file.uuid}`;
     }
 

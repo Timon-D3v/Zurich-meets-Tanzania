@@ -117,9 +117,9 @@ export async function getLocalFileByName(name: string): Promise<DatabaseResult> 
  * @param {string} mimeType - The MIME type of the uploaded file for display and download handling (e.g., "image/png", "application/pdf").
  * @returns {Promise<DatabaseResult>} An object containing database query result and null on success. Throws a database connection error if insertion fails or on failure. Logs errors to console.
  */
-export async function addLocalFile(uuid: string, mimeType: string): Promise<DatabaseResult> {
+export async function addLocalFile(uuid: string, mimeType: string, filename: string | null = null, folderId: number | null = null): Promise<DatabaseResult> {
     try {
-        const [result, _fields]: [RowDataPacket[], FieldPacket[]] = await connection.query(`INSERT INTO \`zmt\`.\`files\` (\`uuid\`, \`mimeType\`) VALUES (?, ?)`, [uuid, mimeType]);
+        const [result, _fields]: [RowDataPacket[], FieldPacket[]] = await connection.query(`INSERT INTO \`zmt\`.\`files\` (\`uuid\`, \`mimeType\`, \`filename\`, \`folderId\`) VALUES (?, ?, ?, ?)`, [uuid, mimeType, filename, folderId]);
 
         return {
             data: result,

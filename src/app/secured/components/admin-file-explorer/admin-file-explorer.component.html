@@ -12,7 +12,7 @@
             </button>
         } @else {
             <button>
-                <img src="/svg/new_folder.svg" alt="Neuer Ordner" title="Neuen Ordner erstellen" (click)="openTitleInput()" />
+                <img src="/svg/add.svg" alt="Neuen Ordner order Datei erstellen" title="Neuen Ordner order Datei erstellen" (click)="openSelectionInput()" />
             </button>
             <button>
                 <img src="/svg/refresh.svg" alt="Aktualisieren" title="Dateien aktualisieren" (click)="rerunUpdateLocalFilesMetadataDatabaseJob()" />
@@ -81,4 +81,28 @@
         (resultOutput)="createFolder($event)"
         (closeOutput)="closeTitleInput()"
     ></app-popup-title-input>
+}
+
+@if (selectionInputOpen()) {
+    <app-popup-selection-input
+        title="Hinzufügen?"
+        description="Bitte wähle aus, ob du neue Dateien hochlanden möchtest oder einen Ordner erstellen willst."
+        label="Auswahl:"
+        placeholder="Datei oder Ordner"
+        submitButtonText="Auswählen"
+        [selectionOptions]="['Ordner', 'Datei']"
+        (resultOutput)="select($event)"
+        (closeOutput)="closeSelectionInput()"
+    ></app-popup-selection-input>
+}
+
+@if (fileInputOpen()) {
+    <app-popup-multiple-files-input
+        title="Dateien Hochlanden"
+        description="Bitte suche dir alle Dateien aus, die du hochladen möchtest. Um eine Datei zu entfernen, verschiebe sie ans Ende und entferne dann das letzte Element mit dem Knopf unten. Beachte, dass alle Dateien, welche du hochlädst ÖFFENTLICH ZUGÄNGLICH sind. Jeder mit dem Link zur Datei kann diese herunterladen. Lade deshalb niemals Dateien mit sensitiven Daten auf diese Weise hoch."
+        label="Dateien:"
+        submitButtonText="Hochladen"
+        (resultOutput)="uploadFiles($event)"
+        (closeOutput)="closeFileInput()"
+    ></app-popup-multiple-files-input>
 }

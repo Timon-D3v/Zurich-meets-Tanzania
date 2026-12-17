@@ -264,7 +264,7 @@ COMMENT = 'This table holds the data of the donationMeter.';
 CREATE TABLE IF NOT EXISTS `zmt`.`files` (
     `id` INT NOT NULL AUTO_INCREMENT,
     `uuid` VARCHAR(36) NOT NULL,
-    `mimeType` VARCHAR(64) NOT NULL,
+    `mimeType` VARCHAR(256) NOT NULL,
     `filename` VARCHAR(256) NULL,
     `folderId` INT NULL,
     PRIMARY KEY (`id`),

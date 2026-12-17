@@ -2,8 +2,20 @@ import { Request, Response, Router } from "express";
 import { PUBLIC_CONFIG } from "../publicConfig";
 import { ApiEndpointResponse, GetAllFileInformationApiEndpointResponse, GetAllLocalFoldersApiEndpointResponse, LocalFile, LocalFolder } from "..";
 import multerInstance from "../shared/instance.multer";
-import { delivApiUpdateFile, delivApiDeleteFile } from "delivapi-client";
-import { deleteLocalFile, getAllLocalFilenames, getAllLocalFiles, updateLocalFilename, getAllLocalFolders, createLocalFolder, updateLocalFoldername, deleteLocalFolder, moveFilesToFolder, moveFoldersToFolder } from "../shared/files.database";
+import { delivApiUpdateFile, delivApiDeleteFile, delivApiUpload } from "delivapi-client";
+import {
+    deleteLocalFile,
+    getAllLocalFilenames,
+    getAllLocalFiles,
+    updateLocalFilename,
+    getAllLocalFolders,
+    createLocalFolder,
+    updateLocalFoldername,
+    deleteLocalFolder,
+    moveFilesToFolder,
+    moveFoldersToFolder,
+    addLocalFile,
+} from "../shared/files.database";
 import { updateLocalFilesMetadataDatabase } from "../shared/files.job";
 
 // Router Serves under /api/secured/admin/files
@@ -40,6 +52,84 @@ router.get("/getAllFiles", async (req: Request, res: Response): Promise<void> =>
             message: PUBLIC_CONFIG.ERROR.INTERNAL_ERROR,
             data: [],
         } as GetAllFileInformationApiEndpointResponse);
+    }
+});
+
+router.post("/upload", multerInstance.array("files"), async (req: Request, res: Response): Promise<void> => {
+    try {
+        const files = req.files;
+        const folderId = Number(req.body.folderId);
+
+        if (!files || !Array.isArray(files) || files.length === 0) {
+            throw new Error("Es wurde keine Datei hochgeladen.");
+        }
+
+        if (typeof folderId !== "number" || isNaN(folderId) || folderId < -1 || folderId === 0) {
+            // Allow the folder id -1 which refers to no folder
+            throw new Error("Es wurde keine gültige Ordner Id angegeben.");
+        }
+
+        let failedUploadsCount = 0;
+        const failedUploadsName = [];
+
+        for (const file of files) {
+            try {
+                const response = await delivApiUpload(file.buffer);
+
+                if (response.error) {
+                    throw new Error("Die Datei konnte nicht hochgeladen werden. Bitte versuche es später erneut. Weitere Informationen: " + response.message);
+                }
+
+                const uuid = response?.url?.split("/")?.pop() ?? "";
+
+                if (uuid === "") {
+                    throw new Error("Die UUID der Datei konnte nicht extrahiert werden.");
+                }
+
+                console.info(`Adding new file to local database: ${uuid} (${file.mimetype})`);
+
+                const addResult = await addLocalFile(uuid, file.mimetype, file.originalname, folderId === -1 ? null : folderId);
+
+                if (addResult.error) {
+                    if (addResult.error?.startsWith("Duplicate entry")) {
+                        // Add the file without a name
+                        const secondAddResult = await addLocalFile(uuid, file.mimetype, null, folderId === -1 ? null : folderId);
+
+                        if (secondAddResult.error) {
+                            throw new Error(`Die Datei ${uuid} konnte nicht zur lokalen Datenbank hinzugefügt werden: ${secondAddResult.error}`);
+                        }
+                    } else {
+                        throw new Error(`Die Datei ${uuid} konnte nicht zur lokalen Datenbank hinzugefügt werden: ${addResult.error}`);
+                    }
+                }
+            } catch (error) {
+                console.warn((error as Error).message ?? "A file could not be uploaded.");
+
+                failedUploadsCount++;
+                failedUploadsName.push(file.originalname);
+            }
+        }
+
+        res.json({
+            error: failedUploadsCount > 0,
+            message: failedUploadsCount > 0 ? `${failedUploadsCount}/${files.length} Dateien konnten nicht erfolgreich hochgeladen werden. Dateinamen: ${failedUploadsName.join(", ")}` : "Alle Dateien wurden erfolgreich hochgeladen.",
+        } as ApiEndpointResponse);
+    } catch (error) {
+        console.error(error);
+
+        if (error instanceof Error) {
+            res.json({
+                error: true,
+                message: error.message,
+            } as ApiEndpointResponse);
+
+            return;
+        }
+
+        res.status(501).json({
+            error: true,
+            message: PUBLIC_CONFIG.ERROR.INTERNAL_ERROR,
+        } as ApiEndpointResponse);
     }
 });
 

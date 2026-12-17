@@ -9,10 +9,12 @@ import { PublicEnvService } from "../../../services/public-env.service";
 import { BreadcrumbComponent } from "../../../components/breadcrumb/breadcrumb.component";
 import { FolderPreviewComponent } from "../../../components/folder-preview/folder-preview.component";
 import { PopupTitleInputComponent } from "../../../components/popup-title-input/popup-title-input.component";
+import { PopupSelectionInputComponent } from "../../../components/popup-selection-input/popup-selection-input.component";
+import { PopupMultipleFilesInputComponent } from "../../../components/popup-multiple-files-input/popup-multiple-files-input.component";
 
 @Component({
     selector: "app-admin-file-explorer",
-    imports: [LoadingComponent, FilePreviewComponent, BreadcrumbComponent, FolderPreviewComponent, PopupTitleInputComponent],
+    imports: [LoadingComponent, FilePreviewComponent, BreadcrumbComponent, FolderPreviewComponent, PopupTitleInputComponent, PopupSelectionInputComponent, PopupMultipleFilesInputComponent],
     templateUrl: "./admin-file-explorer.component.html",
     styleUrl: "./admin-file-explorer.component.scss",
 })
@@ -25,6 +27,8 @@ export class AdminFileExplorerComponent implements OnInit {
     delivApiUser = signal<string>("");
 
     titleInputOpen = signal<boolean>(false);
+    selectionInputOpen = signal<boolean>(false);
+    fileInputOpen = signal<boolean>(false);
     jobRunning = signal<boolean>(false);
     fileSelectionActive = signal<boolean>(false);
     fileSelectionFolderId = signal<number>(-1);
@@ -155,6 +159,35 @@ export class AdminFileExplorerComponent implements OnInit {
         });
     }
 
+    uploadFiles(files: File[]): void {
+        this.closeFileInput();
+
+        if (files.length === 0) {
+            this.notificationService.info("Keine Dateien", "Es wurde keine Datei ausgewählt und deshalb wurde auch keine Datei hochgeladen.");
+            return;
+        }
+
+        const request = this.fileService.uploadFiles(files, this.currentFolder()?.id ?? -1);
+
+        request.subscribe({
+            next: (response: ApiEndpointResponse) => {
+                this.rerunUpdateLocalFilesMetadataDatabaseJob();
+
+                if (response.error) {
+                    this.notificationService.error("Fehler", "Es konnte nicht alle Dateien hochgeladen werden: " + response.message, true, 36_000); // Show this error until closed (or 10min)
+
+                    return;
+                }
+
+                this.notificationService.success("Erfolg", "Alle Dateien wurden erfolgreich hochgeladen. Bitte hab etwas Geduld, während alle Dateien aktualisiert werden. Sie werden bald angezeigt.");
+            },
+            error: (error: unknown) => {
+                console.error("Error while uploading files:", error);
+                this.notificationService.error("Fehler", "Es konnte keine Datei hochgeladen werden. Bitte versuche es erneut.");
+            },
+        });
+    }
+
     rerunUpdateLocalFilesMetadataDatabaseJob(): void {
         if (this.jobRunning()) {
             this.notificationService.info("Info", "Das Update der lokalen Datei-Metadaten-Datenbank läuft bereits. Bitte warte, bis es abgeschlossen ist.");
@@ -187,12 +220,40 @@ export class AdminFileExplorerComponent implements OnInit {
         });
     }
 
+    select(selection: string): void {
+        this.closeSelectionInput();
+
+        if (selection === "Ordner") {
+            this.openTitleInput();
+        } else if (selection === "Datei") {
+            this.openFileInput();
+        } else {
+            this.notificationService.error("Fehler:", "Es wurde eine ungültige Auswahl getroffen: " + selection);
+        }
+    }
+
+    openFileInput(): void {
+        this.fileInputOpen.set(true);
+    }
+
+    closeFileInput(): void {
+        this.fileInputOpen.set(false);
+    }
+
     openTitleInput(): void {
         this.titleInputOpen.set(true);
     }
 
     closeTitleInput(): void {
         this.titleInputOpen.set(false);
+    }
+
+    openSelectionInput(): void {
+        this.selectionInputOpen.set(true);
+    }
+
+    closeSelectionInput(): void {
+        this.selectionInputOpen.set(false);
     }
 
     startFileSelection(folderId: number): void {
